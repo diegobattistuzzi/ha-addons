@@ -1,0 +1,7 @@
+{
+  "projectPicker": {
+    "clearLabel": "— nessuno —",
+    "placeholder": "Cerca progetto...",
+    "noResults": "Nessun progetto trovato"
+  }
+}

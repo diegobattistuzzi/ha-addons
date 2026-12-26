@@ -1,0 +1,51 @@
+{
+  "pages": {
+    "newPage": "Nuova pagina",
+    "edit": "Modifica",
+    "save": "Salva",
+    "cancel": "Annulla",
+    "duplicate": "Duplica",
+    "copy": "copia",
+    "delete": "Elimina pagina",
+    "confirmDelete": "Eliminare la pagina \"{name}\"?",
+    "name": "Nome",
+    "share": "Condividi con la famiglia",
+    "shared": "Condivisa",
+    "untitled": "Nuova pagina",
+    "add": "Aggiungi un riquadro",
+    "remove": "Togli",
+    "moveUp": "Sposta prima",
+    "moveDown": "Sposta dopo",
+    "width": "Larghezza",
+    "pagePeriod": "Periodo della pagina",
+    "empty": "Pagina vuota: premi Modifica e aggiungi un riquadro.",
+    "nothingPending": "Niente da confermare",
+    "reportNote": "Usa i filtri salvati nel report.",
+    "reportMissing": "Report eliminato",
+    "sizes": {
+      "1": "Un terzo",
+      "2": "Due terzi",
+      "3": "Intera"
+    },
+    "periods": {
+      "month": "Questo mese",
+      "prevMonth": "Mese scorso",
+      "year": "Quest'anno",
+      "prevYear": "Anno scorso",
+      "all": "Tutto",
+      "custom": "Un mese preciso"
+    },
+    "types": {
+      "kpis": "Entrate e uscite",
+      "categories": "Categorie e budget",
+      "trend": "Andamento",
+      "compare": "Confronto periodi",
+      "people": "Famiglia e persone",
+      "merchants": "Esercenti",
+      "subscriptions": "Spese ricorrenti",
+      "pending": "Da confermare",
+      "balances": "Saldo dei conti",
+      "report": "Report personalizzato"
+    }
+  }
+}

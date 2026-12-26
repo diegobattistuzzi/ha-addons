@@ -5,7 +5,7 @@
       <div class="modal-body">
         <p class="hint">{{ t('identityPicker.hint') }}</p>
         <button v-for="p in persons" :key="p.id" class="person-choice" @click="choose(p)">
-          <span class="avatar" :style="{ background: p.color || '#1D3557' }">{{ initials(p.name) }}</span>
+          <span class="avatar" :style="{ background: p.color || 'var(--primary)' }">{{ initials(p.name) }}</span>
           {{ p.name }}
         </button>
       </div>
@@ -54,10 +54,10 @@ onMounted(async () => {
 
 <style scoped>
 .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:200; display:grid; place-items:center; }
-.modal { background:#fff; width:360px; max-width:90vw; border:1px solid #DDD9D0; padding:24px; }
+.modal { background:var(--surface); width:360px; max-width:90vw; border:1px solid var(--border); padding:24px; }
 .modal-header { font-size:15px; font-weight:600; margin-bottom:10px; }
-.hint { font-size:12.5px; color:#5C5752; line-height:1.5; margin-bottom:18px; }
-.person-choice { display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; margin-bottom:8px; border:1px solid #DDD9D0; background:#F7F6F2; cursor:pointer; font-size:14px; font-family:inherit; text-align:left; }
-.person-choice:hover { border-color:#1D3557; background:#fff; }
+.hint { font-size:12.5px; color:var(--text-2); line-height:1.5; margin-bottom:18px; }
+.person-choice { display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; margin-bottom:8px; border:1px solid var(--border); background:var(--surface-2); cursor:pointer; font-size:14px; font-family:inherit; text-align:left; }
+.person-choice:hover { border-color:var(--primary); background:var(--surface); }
 .avatar { width:32px; height:32px; border-radius:0; display:grid; place-items:center; font-size:12px; font-weight:700; color:#fff; flex-shrink:0; }
 </style>

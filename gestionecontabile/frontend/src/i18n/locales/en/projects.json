@@ -1,0 +1,29 @@
+{
+  "projects": {
+    "title": "Projects",
+    "emptyState": "No projects.",
+    "headers": {
+      "icon": "Icon",
+      "period": "Period",
+      "note": "Note"
+    },
+    "deactivateTitle": "Deactivate (no longer suggested in menus, but stays in history)",
+    "reactivateTitle": "Reactivate",
+    "deleteTitle": "Delete permanently",
+    "editTitle": "Edit project",
+    "newTitle": "New project",
+    "form": {
+      "iconLabel": "Icon (emoji)",
+      "nameLabel": "Name *",
+      "namePlaceholder": "e.g. Vacation August 2026",
+      "startDateLabel": "Start date",
+      "endDateLabel": "End date",
+      "colorLabel": "Color",
+      "noteLabel": "Note",
+      "notePlaceholder": "Optional"
+    },
+    "nameRequired": "Name is required",
+    "deleteConfirm": "Permanently delete \"{name}\"? Transactions already assigned to this project will be left without a project.",
+    "deleteError": "Deletion error"
+  }
+}

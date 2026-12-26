@@ -2,6 +2,7 @@ import difflib
 import hashlib
 import json
 import re
+import sqlite3
 import uuid
 import zipfile
 from datetime import datetime, timedelta
@@ -11,7 +12,7 @@ from dateutil.parser import parse as parse_date
 from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from .. import access, ai_client, categorize, config, db, email_enrich, pdf_import
+from .. import access, ai_client, analysis_rules, categorize, config, db, email_enrich, pdf_import
 from ..db import execute, fetchall, fetchone
 from ..statement_parsing import (
     looks_like_cbi,
@@ -36,12 +37,21 @@ def list_transactions(request: Request, response: Response):
     if month := params.get('month'):
         filters.append('date LIKE ?')
         args.append(f'{month}%')
+    if month_from := params.get('monthFrom'):
+        filters.append('substr(date,1,7) >= ?')
+        args.append(month_from)
+    if month_to := params.get('monthTo'):
+        filters.append('substr(date,1,7) <= ?')
+        args.append(month_to)
     if account_id := ensure_int(params.get('accountId')):
         filters.append('account_id = ?')
         args.append(account_id)
     if category_id := ensure_int(params.get('categoryId')):
         filters.append('category_id = ?')
         args.append(category_id)
+    if project_id := ensure_int(params.get('projectId')):
+        filters.append('project_id = ?')
+        args.append(project_id)
     if destination := params.get('destination'):
         filters.append('destination = ?')
         args.append(destination)
@@ -63,6 +73,16 @@ def list_transactions(request: Request, response: Response):
         filters.append('(merchant_name LIKE ? OR description_raw LIKE ? OR notes LIKE ?)')
         needle = f'%{search}%'
         args.extend([needle, needle, needle])
+    # Filtri usati dai collegamenti della pagina Analisi.
+    if (kind := params.get('analysis')) in ('income', 'expense', 'own', 'family_person', 'family_in', 'family_out'):
+        kind_clause, kind_args = analysis_rules.clause(kind, ensure_int(params.get('analysisPerson')))
+        filters.append(kind_clause)
+        args.extend(kind_args)
+    if merchant := params.get('merchant'):
+        filters.append('merchant_name = ?')
+        args.append(merchant)
+    if params.get('uncategorized') == 'true':
+        filters.append('category_id IS NULL')
     vis_clause, vis_args = access.transaction_visibility(current_person)
     filters.append(vis_clause)
     args.extend(vis_args)
@@ -189,38 +209,61 @@ def get_transaction(transaction_id: int, request: Request):
     return tx
 
 
-def _insert_transaction(payload: Dict[str, Any], import_source: str = 'manual') -> Dict[str, Any]:
+def _insert_transaction(
+    payload: Dict[str, Any],
+    import_source: str = 'manual',
+    is_confirmed: bool = True,
+    import_hash: Optional[str] = None,
+) -> Dict[str, Any]:
     """Inserisce una transazione a partire da un payload gia' risolto (stessi
     campi di POST /api/transactions). Condivisa con /api/ha/add-expense, che
     risolve nomi (conto/categoria/persona) in id prima di chiamarla e passa
-    import_source='ha-service' per tracciare il canale di provenienza."""
+    import_source='ha-service' per tracciare il canale di provenienza, e con
+    /api/ha/notification-expense, che passa is_confirmed=False (bozza da
+    rivedere, come per gli import bancari) e import_hash per dedup (se
+    import_hash e' gia' presente, restituisce la riga esistente invece di
+    fallire)."""
+    if import_hash:
+        existing = fetchone('SELECT * FROM transactions WHERE import_hash = ?', (import_hash,))
+        if existing:
+            return existing
     is_reimbursable = bool(payload.get('isReimbursable', False))
-    cursor = db.conn.execute(
-        'INSERT INTO transactions (date, value_date, amount, currency, description_raw, merchant_name, category_id, account_id, '
-        'destination, paid_by_person_id, split_person_id, split_ratio, is_cash, is_confirmed, import_source, notes, '
-        'is_reimbursable, reimbursement_amount) '
-        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        (
-            payload['date'],
-            payload.get('valueDate') or None,
-            float(payload['amount']),
-            payload.get('currency', 'EUR'),
-            payload['description'],
-            payload.get('merchantName') or payload['description'],
-            ensure_int(payload.get('categoryId')),
-            ensure_int(payload.get('accountId')),
-            payload.get('destination', 'family'),
-            ensure_int(payload.get('paidByPersonId')),
-            ensure_int(payload.get('splitPersonId')),
-            float(payload['splitRatio']) if payload.get('splitRatio') not in (None, '') else 0.5,
-            int(bool(payload.get('isCash', False))),
-            1,
-            import_source,
-            payload.get('notes'),
-            int(is_reimbursable),
-            float(payload['reimbursementAmount']) if is_reimbursable and payload.get('reimbursementAmount') not in (None, '') else None,
-        ),
-    )
+    try:
+        cursor = db.conn.execute(
+            'INSERT INTO transactions (date, value_date, amount, currency, description_raw, merchant_name, category_id, project_id, account_id, '
+            'destination, paid_by_person_id, split_person_id, split_ratio, is_cash, is_confirmed, import_source, notes, '
+            'is_reimbursable, reimbursement_amount, ai_category_id, ai_confidence, import_hash) '
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            (
+                payload['date'],
+                payload.get('valueDate') or None,
+                float(payload['amount']),
+                payload.get('currency', 'EUR'),
+                payload['description'],
+                payload.get('merchantName') or payload['description'],
+                ensure_int(payload.get('categoryId')),
+                ensure_int(payload.get('projectId')),
+                ensure_int(payload.get('accountId')),
+                payload.get('destination', 'family'),
+                ensure_int(payload.get('paidByPersonId')),
+                ensure_int(payload.get('splitPersonId')),
+                float(payload['splitRatio']) if payload.get('splitRatio') not in (None, '') else 0.5,
+                int(bool(payload.get('isCash', False))),
+                int(is_confirmed),
+                import_source,
+                payload.get('notes'),
+                int(is_reimbursable),
+                float(payload['reimbursementAmount']) if is_reimbursable and payload.get('reimbursementAmount') not in (None, '') else None,
+                ensure_int(payload.get('aiCategoryId')),
+                payload.get('aiConfidence'),
+                import_hash,
+            ),
+        )
+    except sqlite3.IntegrityError:
+        existing = fetchone('SELECT * FROM transactions WHERE import_hash = ?', (import_hash,))
+        if existing:
+            return existing
+        raise
     db.conn.commit()
     return fetchone('SELECT * FROM transactions WHERE id = ?', (cursor.lastrowid,))
 
@@ -341,7 +384,7 @@ def update_transaction(transaction_id: int, payload: Dict[str, Any], request: Re
     else:
         reimbursement_amount = tx['reimbursement_amount']
     execute(
-        'UPDATE transactions SET date = ?, value_date = ?, amount = ?, description_raw = ?, merchant_name = ?, category_id = ?, '
+        'UPDATE transactions SET date = ?, value_date = ?, amount = ?, description_raw = ?, merchant_name = ?, category_id = ?, project_id = ?, '
         'account_id = ?, destination = ?, paid_by_person_id = ?, split_person_id = ?, split_ratio = ?, is_cash = ?, '
         "is_confirmed = ?, notes = ?, is_reimbursable = ?, reimbursement_amount = ?, updated_at = (datetime('now')) WHERE id = ?",
         (
@@ -351,6 +394,7 @@ def update_transaction(transaction_id: int, payload: Dict[str, Any], request: Re
             payload.get('description', tx['description_raw']),
             merchant_name,
             ensure_int(payload['categoryId']) if 'categoryId' in payload else tx['category_id'],
+            ensure_int(payload['projectId']) if 'projectId' in payload else tx['project_id'],
             ensure_int(payload['accountId']) if 'accountId' in payload else tx['account_id'],
             payload.get('destination', tx['destination']),
             ensure_int(payload['paidByPersonId']) if 'paidByPersonId' in payload else tx['paid_by_person_id'],
@@ -455,10 +499,11 @@ def bulk_update_transactions(payload: Dict[str, Any], request: Request):
         else:
             category_id = tx['category_id']
         execute(
-            'UPDATE transactions SET category_id = ?, account_id = ?, destination = ?, paid_by_person_id = ?, '
+            'UPDATE transactions SET category_id = ?, project_id = ?, account_id = ?, destination = ?, paid_by_person_id = ?, '
             "is_confirmed = ?, is_reimbursable = ?, updated_at = (datetime('now')) WHERE id = ?",
             (
                 category_id,
+                ensure_int(payload['projectId']) if 'projectId' in payload else tx['project_id'],
                 ensure_int(payload['accountId']) if 'accountId' in payload else tx['account_id'],
                 payload.get('destination', tx['destination']),
                 ensure_int(payload['paidByPersonId']) if 'paidByPersonId' in payload else tx['paid_by_person_id'],

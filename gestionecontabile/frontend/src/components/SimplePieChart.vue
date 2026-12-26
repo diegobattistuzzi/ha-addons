@@ -27,7 +27,7 @@ const props = defineProps({
   rows: { type: Array, required: true }, // [{ label, value }]
 })
 
-const PALETTE = ['#1D3557', '#2A9D8F', '#E8A020', '#E76F51', '#7B2D8B', '#457B9D', '#A8DADC', '#9A938C']
+const PALETTE = ['#0288D1', '#2A9D8F', '#E8A020', '#E76F51', '#7B2D8B', '#457B9D', '#A8DADC', '#9A938C']
 function colorFor(i) { return PALETTE[i % PALETTE.length] }
 
 const total = computed(() => props.rows.reduce((s, r) => s + Math.abs(r.value), 0) || 1)
@@ -56,5 +56,5 @@ function fmt(v) {
 .swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
 .legend-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .legend-value { margin-left: auto; font-variant-numeric: tabular-nums; padding-left: 10px; }
-.empty { text-align: center; padding: 20px; color: #9A938C; font-size: 13px; }
+.empty { text-align: center; padding: 20px; color: var(--text-3); font-size: 13px; }
 </style>

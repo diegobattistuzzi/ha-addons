@@ -193,36 +193,36 @@ onMounted(load)
 
 <style scoped>
 .mtx { min-height: 100%; }
-.topbar { background:#fff; border-bottom:1px solid #DDD9D0; padding:14px 20px; position:sticky; top:0; z-index:10; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.topbar { background:var(--surface); border-bottom:1px solid var(--border); padding:14px 20px; position:sticky; top:0; z-index:10; display:flex; justify-content:space-between; align-items:center; gap:10px; }
 .topbar-title { font-size:16px; font-weight:600; }
 .topbar .input { padding:6px 8px; font-size:13px; }
 
-.empty { text-align:center; padding:40px 20px; color:#9A938C; font-size:13px; }
-.error-msg { color:#E76F51; }
+.empty { text-align:center; padding:40px 20px; color:var(--text-3); font-size:13px; }
+.error-msg { color:var(--coral); }
 
 .list { display:flex; flex-direction:column; }
-.row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 20px; background:#fff; border-bottom:1px solid #EEEAE3; cursor:pointer; }
+.row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 20px; background:var(--surface); border-bottom:1px solid var(--border); cursor:pointer; }
 .row-main { min-width:0; }
 .row-title { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.row-meta { font-size:12px; color:#9A938C; margin-top:2px; }
-.row-amount { font-size:14px; font-weight:700; color:#2A9D8F; white-space:nowrap; }
-.row-amount.negative { color:#E76F51; }
+.row-meta { font-size:12px; color:var(--text-3); margin-top:2px; }
+.row-amount { font-size:14px; font-weight:700; color:var(--teal); white-space:nowrap; }
+.row-amount.negative { color:var(--coral); }
 
-.input { padding:8px 11px; border:1px solid #DDD9D0; background:#F7F6F2; font-size:14px; font-family:inherit; outline:none; }
-.input:focus { border-color:#1D3557; background:#fff; }
+.input { padding:8px 11px; border:1px solid var(--border); background:var(--surface-2); font-size:14px; font-family:inherit; outline:none; }
+.input:focus { border-color:var(--primary); background:var(--surface); }
 
 .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:100; display:grid; place-items:center; }
-.modal { background:#fff; width:420px; max-width:95vw; max-height:90vh; overflow-y:auto; border:1px solid #DDD9D0; display:flex; flex-direction:column; }
-.modal-header { padding:16px 20px; border-bottom:1px solid #DDD9D0; display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:600; }
+.modal { background:var(--surface); width:420px; max-width:95vw; max-height:90vh; overflow-y:auto; border:1px solid var(--border); display:flex; flex-direction:column; }
+.modal-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:600; }
 .modal-body { padding:20px; display:flex; flex-direction:column; gap:14px; }
-.modal-footer { padding:16px 20px; border-top:1px solid #DDD9D0; display:flex; align-items:center; gap:8px; }
+.modal-footer { padding:16px 20px; border-top:1px solid var(--border); display:flex; align-items:center; gap:8px; }
 .spacer { flex:1; }
 .form-group { display:flex; flex-direction:column; gap:6px; }
-.label { font-size:12px; font-weight:500; color:#5C5752; }
+.label { font-size:12px; font-weight:500; color:var(--text-2); }
 
-.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 14px; font-size:13px; cursor:pointer; border:1px solid #DDD9D0; background:#fff; color:#5C5752; }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 14px; font-size:13px; cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--text-2); }
 .btn:disabled { opacity:.5; cursor:not-allowed; }
-.btn-primary { background:#1D3557; color:#fff; border-color:#1D3557; }
-.btn-icon { width:32px; height:32px; border:1px solid #DDD9D0; background:#fff; cursor:pointer; font-size:14px; display:grid; place-items:center; }
-.btn-icon.danger:hover { background:#FCF0EC; border-color:#E76F51; color:#E76F51; }
+.btn-primary { background:var(--primary); color:#fff; border-color:var(--primary); }
+.btn-icon { width:32px; height:32px; border:1px solid var(--border); background:var(--surface); cursor:pointer; font-size:14px; display:grid; place-items:center; }
+.btn-icon.danger:hover { background:var(--coral-soft); border-color:var(--coral); color:var(--coral); }
 </style>

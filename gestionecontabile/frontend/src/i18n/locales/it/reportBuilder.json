@@ -25,6 +25,8 @@
       "allAccounts": "Tutti i conti",
       "category": "Categoria",
       "allCategories": "Tutte le categorie",
+      "project": "Progetto",
+      "allProjects": "Tutti i progetti",
       "person": "Persona",
       "allPersons": "Tutte",
       "destination": "Destinazione",
@@ -46,6 +48,7 @@
     },
     "dimensions": {
       "category": "Categoria",
+      "project": "Progetto",
       "account": "Conto",
       "person": "Persona",
       "destination": "Destinazione",

@@ -16,10 +16,12 @@
       "persons": "People",
       "accounts": "Accounts",
       "categories": "Categories",
+      "projects": "Projects",
       "rules": "Rules",
       "setup": "Settings",
       "guida": "Guide",
-      "mobileScan": "Scan"
+      "mobileScan": "Scan",
+      "analysis": "Analysis"
     },
     "viewAs": "Viewing as",
     "language": "Language",
@@ -27,6 +29,7 @@
       "title": "Access denied",
       "mobileText": "This link is invalid or has been revoked. Ask whoever manages the app for a new access QR.",
       "appText": "This page is only accessible from inside Home Assistant, or from a valid mobile link."
-    }
+    },
+    "more": "More"
   }
 }

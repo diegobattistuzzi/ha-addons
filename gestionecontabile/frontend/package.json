@@ -1,6 +1,6 @@
 {
   "name": "casaspese-frontend",
-  "version": "1.0.28",
+  "version": "1.0.33",
   "type": "module",
   "scripts": {
     "dev": "vite",

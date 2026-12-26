@@ -205,36 +205,36 @@ onMounted(load)
 </script>
 
 <style scoped>
-.topbar { background:#fff; border-bottom:1px solid #DDD9D0; padding:0 28px; height:56px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
+.topbar { background:var(--surface); border-bottom:1px solid var(--border); padding:0 28px; height:56px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
 .topbar-title { font-size:15px; font-weight:600; }
 
 .type-tabs { display:flex; gap:4px; }
-.tab { padding:6px 14px; font-size:13px; border:none; background:none; cursor:pointer; color:#9A938C; border-radius:4px; }
-.tab.active { background:#EEEAE3; color:#1D3557; font-weight:600; }
+.tab { padding:6px 14px; font-size:13px; border:none; background:none; cursor:pointer; color:var(--text-3); border-radius:4px; }
+.tab.active { background:var(--border); color:var(--primary); font-weight:600; }
 
 .content { padding:28px; max-width:1000px; }
 
-.empty { text-align:center; padding:60px; color:#9A938C; font-size:13px; }
-.error-msg { color:#E76F51; }
+.empty { text-align:center; padding:60px; color:var(--text-3); font-size:13px; }
+.error-msg { color:var(--coral); }
 
-.info-box { padding:10px 14px; background:#EBF0F6; border:1px solid #1D3557; font-size:12px; color:#1D3557; line-height:1.6; margin-bottom:16px; }
+.info-box { padding:10px 14px; background:var(--primary-soft); border:1px solid var(--primary); font-size:12px; color:var(--primary); line-height:1.6; margin-bottom:16px; }
 
 .coverage-account { margin-bottom:24px; }
 .coverage-account-header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
-.coverage-account-name { font-size:14px; font-weight:600; color:#1D3557; }
-.coverage-account-range { font-size:12px; color:#5C5752; }
-.coverage-gap-row td { background:#FCF0EC; color:#E76F51; font-size:12px; font-weight:500; padding:6px 14px; }
+.coverage-account-name { font-size:14px; font-weight:600; color:var(--primary); }
+.coverage-account-range { font-size:12px; color:var(--text-2); }
+.coverage-gap-row td { background:var(--coral-soft); color:var(--coral); font-size:12px; font-weight:500; padding:6px 14px; }
 
-.doc-table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #DDD9D0; }
-.doc-table th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:#9A938C; padding:10px 14px; border-bottom:1px solid #DDD9D0; }
-.doc-table td { padding:10px 14px; font-size:13px; border-bottom:1px solid #EEEAE3; }
+.doc-table { width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--border); }
+.doc-table th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-3); padding:10px 14px; border-bottom:1px solid var(--border); }
+.doc-table td { padding:10px 14px; font-size:13px; border-bottom:1px solid var(--border); }
 .doc-name { font-weight:500; }
-.doc-tag { font-size:11px; color:#5C5752; white-space:nowrap; }
-.muted { color:#DDD9D0; }
+.doc-tag { font-size:11px; color:var(--text-2); white-space:nowrap; }
+.muted { color:var(--border); }
 .doc-actions { display:flex; gap:8px; align-items:center; white-space:nowrap; }
 
-.btn { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; font-size:12px; cursor:pointer; border:1px solid #DDD9D0; background:#fff; color:#5C5752; text-decoration:none; }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; font-size:12px; cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--text-2); text-decoration:none; }
 .btn-sm { padding:5px 10px; font-size:12px; }
-.btn-icon { width:26px; height:26px; border:1px solid #DDD9D0; background:#fff; cursor:pointer; font-size:12px; display:grid; place-items:center; }
-.btn-icon.danger:hover { background:#FCF0EC; border-color:#E76F51; color:#E76F51; }
+.btn-icon { width:26px; height:26px; border:1px solid var(--border); background:var(--surface); cursor:pointer; font-size:12px; display:grid; place-items:center; }
+.btn-icon.danger:hover { background:var(--coral-soft); border-color:var(--coral); color:var(--coral); }
 </style>

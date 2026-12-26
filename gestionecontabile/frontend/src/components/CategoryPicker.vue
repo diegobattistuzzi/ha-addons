@@ -116,11 +116,11 @@ function onKeydown(e) {
 .cat-picker-input { width: 100%; }
 .cat-picker-list {
   position: absolute; top: calc(100% + 2px); left: 0; right: 0; z-index: 50;
-  background: #fff; border: 1px solid #DDD9D0; max-height: 240px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border); max-height: 240px; overflow-y: auto;
   box-shadow: 0 4px 12px rgba(0,0,0,.08);
 }
 .cat-picker-opt { padding: 7px 11px; font-size: 13px; cursor: pointer; }
-.cat-picker-opt.child { padding-left: 22px; color: #5C5752; background: #FBFAF8; }
-.cat-picker-opt:hover, .cat-picker-opt.hl { background: #EBF0F6; }
-.cat-picker-empty { padding: 7px 11px; font-size: 12px; color: #9A938C; }
+.cat-picker-opt.child { padding-left: 22px; color: var(--text-2); background: var(--surface-2); }
+.cat-picker-opt:hover, .cat-picker-opt.hl { background: var(--primary-soft); }
+.cat-picker-empty { padding: 7px 11px; font-size: 12px; color: var(--text-3); }
 </style>

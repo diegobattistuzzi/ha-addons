@@ -7,7 +7,7 @@
     },
     "loading": "Caricamento...",
     "empty": {
-      "text": "Nessun dato — aggiungi persone e transazioni con {paidBy} compilato."
+      "text": "Nessun dato — aggiungi le persone e collega a ciascuna i suoi conti."
     },
     "debt": {
       "owes": "deve",
@@ -15,20 +15,22 @@
       "balanced": "Bilancio in pari — nessun debito tra le persone."
     },
     "stats": {
-      "contributed": "Versamenti al comune",
-      "familySpent": "Quota spese comuni",
-      "personalSpent": "Spese personali",
-      "netBalance": "Saldo netto"
+      "ownSpent": "Speso per sé",
+      "familySpent": "Speso per la famiglia",
+      "total": "Totale speso"
     },
     "note": {
       "title": "Come funziona:",
-      "body": "Ogni entrata su un conto comune è considerata un versamento di chi ha pagato. Le spese famiglia sono divise equamente. Le spese personali sono interamente a carico di chi le ha fatte.",
-      "footerBefore": "Per un conteggio corretto compila sempre il campo",
-      "paidBy": "\"Pagato da\"",
-      "footerAfter": "nelle transazioni."
+      "body": "Per ogni persona contano le uscite dai suoi conti personali: quelle con destinazione Famiglia, trasferimenti compresi, sono spese per la famiglia; le altre sono per sé. I trasferimenti non marcati Famiglia non sono spese. Nel riepilogo Famiglia i trasferimenti sono sempre esclusi. Il debito è metà della differenza tra quanto ciascuno ha speso per la famiglia."
     },
     "errors": {
       "loadFailed": "Errore caricamento"
+    },
+    "family": {
+      "title": "Famiglia",
+      "income": "Entrate",
+      "expenses": "Uscite",
+      "net": "Differenza"
     }
   }
 }

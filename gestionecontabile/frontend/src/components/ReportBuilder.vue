@@ -87,6 +87,13 @@
           </select>
         </div>
         <div class="form-group">
+          <label class="label">{{ t('reportBuilder.builder.project') }}</label>
+          <select class="input" v-model="config.filters.projectId">
+            <option value="">{{ t('reportBuilder.builder.allProjects') }}</option>
+            <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label class="label">{{ t('reportBuilder.builder.person') }}</label>
           <select class="input" v-model="config.filters.personId">
             <option value="">{{ t('reportBuilder.builder.allPersons') }}</option>
@@ -151,6 +158,7 @@ const { t } = useI18n()
 
 const dimensionOptions = computed(() => [
   { value: 'category', label: t('reportBuilder.dimensions.category') },
+  { value: 'project', label: t('reportBuilder.dimensions.project') },
   { value: 'account', label: t('reportBuilder.dimensions.account') },
   { value: 'person', label: t('reportBuilder.dimensions.person') },
   { value: 'destination', label: t('reportBuilder.dimensions.destination') },
@@ -169,7 +177,7 @@ function emptyConfig() {
     absolute: true,
     chartType: 'bar',
     filters: {
-      dateFrom: '', dateTo: '', accountId: '', categoryId: '', personId: '',
+      dateFrom: '', dateTo: '', accountId: '', categoryId: '', projectId: '', personId: '',
       destination: '', type: '', confirmedOnly: false,
     },
   }
@@ -190,6 +198,7 @@ watch(() => config.dimensions[0], v => {
 
 const accounts = ref([])
 const categories = ref([])
+const projects = ref([])
 // Esclude le categorie disattivate e quelle di sistema (es. 'Saldo iniziale',
 // type='opening_balance', usata solo dal checkpoint annuale in Accounts.vue):
 // non sono spese/entrate reali su cui filtrare un report.
@@ -238,13 +247,15 @@ async function loadResults() {
 }
 
 async function loadLookups() {
-  const [a, c, p] = await Promise.all([
+  const [a, c, pr, p] = await Promise.all([
     api.get('api/accounts'),
     api.get('api/categories'),
+    api.get('api/projects'),
     api.get('api/persons'),
   ])
   accounts.value = Array.isArray(a.data) ? a.data : []
   categories.value = Array.isArray(c.data) ? c.data : []
+  projects.value = Array.isArray(pr.data) ? pr.data : []
   persons.value = Array.isArray(p.data) ? p.data : []
 }
 
@@ -303,24 +314,24 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.card { background:#fff; border:1px solid #DDD9D0; padding:20px; }
+.card { background:var(--surface); border:1px solid var(--border); padding:20px; }
 .card-title { font-size:13px; font-weight:600; margin-bottom:16px; }
 .saved-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 .builder-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
 .form-group { display:flex; flex-direction:column; gap:6px; }
-.label { font-size:11px; color:#9A938C; text-transform:uppercase; letter-spacing:.02em; }
-.input { padding:8px 11px; border:1px solid #DDD9D0; background:#F7F6F2; font-size:13px; font-family:inherit; outline:none; }
-.input:focus { border-color:#1D3557; background:#fff; }
+.label { font-size:11px; color:var(--text-3); text-transform:uppercase; letter-spacing:.02em; }
+.input { padding:8px 11px; border:1px solid var(--border); background:var(--surface-2); font-size:13px; font-family:inherit; outline:none; }
+.input:focus { border-color:var(--primary); background:var(--surface); }
 .check { display:flex; align-items:center; gap:6px; font-size:12px; }
-.btn { display:inline-flex; align-items:center; padding:7px 14px; font-size:13px; cursor:pointer; border:1px solid #DDD9D0; background:#fff; color:#5C5752; }
+.btn { display:inline-flex; align-items:center; padding:7px 14px; font-size:13px; cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--text-2); }
 .btn-sm { padding:5px 10px; font-size:12px; }
-.btn-icon { border:1px solid #DDD9D0; background:#fff; width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:#5C5752; }
-.btn-icon.danger:hover { color:#E76F51; border-color:#E76F51; }
+.btn-icon { border:1px solid var(--border); background:var(--surface); width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-2); }
+.btn-icon.danger:hover { color:var(--coral); border-color:var(--coral); }
 .result-table { width:100%; border-collapse:collapse; font-size:12.5px; }
-.result-table th { text-align:left; color:#9A938C; font-weight:500; padding:6px; border-bottom:1px solid #DDD9D0; }
+.result-table th { text-align:left; color:var(--text-3); font-weight:500; padding:6px; border-bottom:1px solid var(--border); }
 .result-table th:last-child, .result-table td:last-child { text-align:right; }
-.result-table td { padding:6px; border-bottom:1px solid #F0EEE9; }
+.result-table td { padding:6px; border-bottom:1px solid var(--surface-2); }
 .num { font-variant-numeric: tabular-nums; }
-.empty { text-align:center; padding:24px; color:#9A938C; font-size:13px; }
-.error-msg { color:#E76F51; }
+.empty { text-align:center; padding:24px; color:var(--text-3); font-size:13px; }
+.error-msg { color:var(--coral); }
 </style>

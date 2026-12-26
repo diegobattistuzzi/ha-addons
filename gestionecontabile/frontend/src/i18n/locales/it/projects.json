@@ -1,0 +1,29 @@
+{
+  "projects": {
+    "title": "Progetti",
+    "emptyState": "Nessun progetto.",
+    "headers": {
+      "icon": "Icona",
+      "period": "Periodo",
+      "note": "Note"
+    },
+    "deactivateTitle": "Disattiva (non piu' proposto nei menu, ma resta nello storico)",
+    "reactivateTitle": "Riattiva",
+    "deleteTitle": "Elimina definitivamente",
+    "editTitle": "Modifica progetto",
+    "newTitle": "Nuovo progetto",
+    "form": {
+      "iconLabel": "Icona (emoji)",
+      "nameLabel": "Nome *",
+      "namePlaceholder": "es. Vacanza Agosto 2026",
+      "startDateLabel": "Data inizio",
+      "endDateLabel": "Data fine",
+      "colorLabel": "Colore",
+      "noteLabel": "Note",
+      "notePlaceholder": "Facoltativo"
+    },
+    "nameRequired": "Il nome è obbligatorio",
+    "deleteConfirm": "Eliminare definitivamente \"{name}\"? Le transazioni gia' assegnate a questo progetto resteranno senza progetto.",
+    "deleteError": "Errore eliminazione"
+  }
+}

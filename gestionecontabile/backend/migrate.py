@@ -79,6 +79,16 @@ def run_migrations():
              sort_order INTEGER DEFAULT 0,
              is_active INTEGER DEFAULT 1
            )''',
+        '''CREATE TABLE IF NOT EXISTS projects (
+             id INTEGER PRIMARY KEY AUTOINCREMENT,
+             name TEXT NOT NULL,
+             note TEXT,
+             color TEXT,
+             icon TEXT,
+             start_date TEXT,
+             end_date TEXT,
+             is_active INTEGER DEFAULT 1
+           )''',
         '''CREATE TABLE IF NOT EXISTS transactions (
              id INTEGER PRIMARY KEY AUTOINCREMENT,
              date TEXT NOT NULL,
@@ -151,6 +161,14 @@ def run_migrations():
              last_validated_at TEXT DEFAULT (datetime('now')),
              created_at TEXT DEFAULT (datetime('now')),
              updated_at TEXT DEFAULT (datetime('now'))
+           )''',
+        # Pagine componibili (vedi routers/pages.py): riquadri e filtri in JSON.
+        '''CREATE TABLE IF NOT EXISTS pages (
+             id INTEGER PRIMARY KEY AUTOINCREMENT,
+             owner_person_id INTEGER,
+             name TEXT NOT NULL,
+             shared INTEGER NOT NULL DEFAULT 0,
+             config_json TEXT NOT NULL
            )''',
         # Configurazione di un report personalizzato (dimensioni, filtri,
         # metrica, tipo di grafico) salvata come blob opaco: evita di dover
@@ -349,6 +367,16 @@ def run_migrations():
 
     _execute('CREATE INDEX IF NOT EXISTS idx_tx_document ON transactions(document_id)')
     _execute('CREATE INDEX IF NOT EXISTS idx_documents_transaction ON documents(transaction_id)')
+
+    # Progetto/evento trasversale (es. "Vacanza Agosto 2026"): raggruppa spese
+    # ed entrate collegate a prescindere dalla categoria merceologica, per una
+    # contabilita' analitica separata da quella per categoria.
+    try:
+        _execute('ALTER TABLE transactions ADD COLUMN project_id INTEGER REFERENCES projects(id)')
+    except sqlite3.OperationalError:
+        pass
+
+    _execute('CREATE INDEX IF NOT EXISTS idx_tx_project ON transactions(project_id)')
 
     # Stato del controllo periodico automatico della casella IMAP (vedi
     # email_poller.py): imap_last_uid e' l'UID piu' alto gia' processato (per

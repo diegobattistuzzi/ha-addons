@@ -18,58 +18,50 @@
   </div>
 
   <div v-else class="app-shell">
-    <aside class="sidebar">
+    <div v-if="menuOpen" class="scrim" @click="menuOpen = false"></div>
+    <aside class="sidebar" :class="{ open: menuOpen }">
       <div class="sidebar-logo">
-        <div class="logo-icon">🏠</div>
+        <div class="logo-icon"><NavIcon name="accounts" /></div>
         <div>
           <div class="logo-name">{{ t('app.name') }}</div>
           <div class="logo-sub">{{ t('app.sub') }}</div>
         </div>
       </div>
       <nav class="sidebar-nav">
-        <div class="nav-label">{{ t('app.navMain') }}</div>
-        <RouterLink to="/dashboard"    class="nav-item"><span>▦</span>{{ t('app.nav.dashboard') }}</RouterLink>
-        <RouterLink to="/transactions" class="nav-item"><span>↕</span>{{ t('app.nav.transactions') }}</RouterLink>
-        <RouterLink to="/reports"      class="nav-item"><span>◈</span>{{ t('app.nav.reports') }}</RouterLink>
-        <RouterLink to="/assistant"    class="nav-item"><span>✨</span>{{ t('app.nav.assistant') }}</RouterLink>
-        <RouterLink to="/balance"      class="nav-item"><span>⚖</span>{{ t('app.nav.balance') }}</RouterLink>
-        <RouterLink to="/documenti"    class="nav-item"><span>📄</span>{{ t('app.nav.documents') }}</RouterLink>
-        <RouterLink to="/email"        class="nav-item"><span>📧</span>{{ t('app.nav.email') }}</RouterLink>
-        <div class="nav-label" style="margin-top:16px">{{ t('app.navRegistry') }}</div>
-        <RouterLink to="/persons"      class="nav-item"><span>◉</span>{{ t('app.nav.persons') }}</RouterLink>
-        <RouterLink to="/accounts"     class="nav-item"><span>▣</span>{{ t('app.nav.accounts') }}</RouterLink>
-        <RouterLink to="/categories"   class="nav-item"><span>◑</span>{{ t('app.nav.categories') }}</RouterLink>
-        <RouterLink to="/rules"       class="nav-item"><span>⚙</span>{{ t('app.nav.rules') }}</RouterLink>
-        <div class="nav-label" style="margin-top:16px">{{ t('app.navConfig') }}</div>
-        <RouterLink to="/setup"    class="nav-item"><span>✦</span>{{ t('app.nav.setup') }}</RouterLink>
-        <RouterLink to="/guida"    class="nav-item"><span>❓</span>{{ t('app.nav.guida') }}</RouterLink>
+        <template v-for="g in navGroups" :key="g.label">
+          <div class="nav-label">{{ t(g.label) }}</div>
+          <RouterLink v-for="i in g.items" :key="i.to" :to="i.to" class="nav-item" @click="menuOpen = false">
+            <NavIcon :name="i.icon" />{{ t(i.label) }}
+          </RouterLink>
+        </template>
       </nav>
       <div class="sidebar-footer">
         <span v-if="currentPerson" class="identity-row">
           {{ t('app.viewAs') }} <strong>{{ currentPerson.name }}</strong>
         </span>
         <span class="lang-row">
-          <button
-            v-for="l in locales"
-            :key="l"
-            class="lang-btn"
-            :class="{ active: locale === l }"
-            @click="changeLocale(l)"
-          >{{ l.toUpperCase() }}</button>
+          <button v-for="l in locales" :key="l" class="lang-btn" :class="{ active: locale === l }" @click="changeLocale(l)">{{ l.toUpperCase() }}</button>
         </span>
-        <span>{{ month }}</span>
-        <span style="color:rgba(255,255,255,.3)">v{{ appVersion }}</span>
+        <span>{{ month }} · v{{ appVersion }}</span>
       </div>
     </aside>
     <main class="main-area">
       <RouterView />
     </main>
+    <nav class="bottom-bar">
+      <RouterLink v-for="i in bottomItems" :key="i.to" :to="i.to" class="bottom-item" @click="menuOpen = false">
+        <NavIcon :name="i.icon" />{{ t(i.label) }}
+      </RouterLink>
+      <button type="button" class="bottom-item" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
+        <NavIcon name="more" />{{ t('app.more') }}
+      </button>
+    </nav>
     <IdentityPicker />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, h } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { api } from './api.js'
@@ -82,6 +74,53 @@ const { t, locale } = useI18n()
 const locales = SUPPORTED_LOCALES
 const route = useRoute()
 const appVersion = __APP_VERSION__
+
+// Voci del menu, per gruppi; sul telefono le prime quattro stanno nella barra in basso.
+const mainItems = [
+  { to: '/dashboard', icon: 'dashboard', label: 'app.nav.dashboard' },
+  { to: '/transactions', icon: 'transactions', label: 'app.nav.transactions' },
+  { to: '/assistant', icon: 'assistant', label: 'app.nav.assistant' },
+  { to: '/documenti', icon: 'documents', label: 'app.nav.documents' },
+  { to: '/email', icon: 'email', label: 'app.nav.email' },
+]
+const registryItems = [
+  { to: '/persons', icon: 'persons', label: 'app.nav.persons' },
+  { to: '/accounts', icon: 'accounts', label: 'app.nav.accounts' },
+  { to: '/categories', icon: 'categories', label: 'app.nav.categories' },
+  { to: '/projects', icon: 'projects', label: 'app.nav.projects' },
+  { to: '/rules', icon: 'rules', label: 'app.nav.rules' },
+]
+const configItems = [
+  { to: '/setup', icon: 'setup', label: 'app.nav.setup' },
+  { to: '/guida', icon: 'guida', label: 'app.nav.guida' },
+]
+const navGroups = [
+  { label: 'app.navMain', items: mainItems },
+  { label: 'app.navRegistry', items: registryItems },
+  { label: 'app.navConfig', items: configItems },
+]
+const bottomItems = mainItems.slice(0, 4)
+const menuOpen = ref(false)
+
+const ICONS = {
+  "dashboard": "M3 3h8v8H3zM13 3h8v5h-8zM13 12h8v9h-8zM3 15h8v6H3z",
+  "transactions": "M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4",
+  "reports": "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  "assistant": "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 17v4M17 19h4",
+  "balance": "M12 3v18M5 21h14M4 7h16M4 7l-3 6h6zM20 7l-3 6h6z",
+  "documents": "M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8",
+  "email": "M3 5h18v14H3zM3 6l9 7 9-7",
+  "persons": "M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 4a4 4 0 010 7M18 14a7 7 0 014 7",
+  "accounts": "M3 6h18v13H3zM3 10h18M7 15h4",
+  "categories": "M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01",
+  "projects": "M5 22V3M5 4h13l-3 4 3 4H5",
+  "rules": "M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4",
+  "setup": "M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2",
+  "guida": "M12 22a10 10 0 100-20 10 10 0 000 20zM9 9a3 3 0 115 2c-1 1-2 1.5-2 3M12 18h.01",
+  "more": "M4 6h16M4 12h16M4 18h16"
+}
+const NavIcon = props => h('svg', { class: 'icon', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' }, [h('path', { d: ICONS[props.name] })])
+NavIcon.props = ['name']
 
 // Le route /mobile/* sono la PWA installata sul telefono (vedi Persons.vue
 // "Genera accesso mobile"): niente sidebar fissa da 220px pensata per
@@ -127,37 +166,49 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.app-shell { display:flex; height:100vh; overflow:hidden; }
-.sidebar { width:220px; flex-shrink:0; background:#1D3557; color:#fff; display:flex; flex-direction:column; }
-.sidebar-logo { display:flex; align-items:center; gap:10px; padding:24px 20px 20px; border-bottom:1px solid rgba(255,255,255,.1); }
-.logo-icon { width:32px; height:32px; background:#2A9D8F; display:grid; place-items:center; font-size:16px; flex-shrink:0; }
-.logo-name { font-size:15px; font-weight:600; }
-.logo-sub { font-size:10px; color:rgba(255,255,255,.4); text-transform:uppercase; letter-spacing:.08em; }
-.sidebar-nav { padding:20px 0; flex:1; overflow-y:auto; }
-.nav-label { font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:rgba(255,255,255,.3); padding:0 20px 8px; }
-.nav-item { display:flex; align-items:center; gap:10px; padding:9px 20px; font-size:13.5px; color:rgba(255,255,255,.6); text-decoration:none; border-left:2px solid transparent; transition:background .12s,color .12s; }
-.nav-item:hover { background:rgba(255,255,255,.06); color:rgba(255,255,255,.9); }
-.nav-item.router-link-active { background:rgba(255,255,255,.1); color:#fff; border-left-color:#2A9D8F; }
-.sidebar-footer { padding:16px 20px; border-top:1px solid rgba(255,255,255,.1); font-size:12px; color:rgba(255,255,255,.35); display:flex; flex-direction:column; gap:2px; }
-.identity-row { color:rgba(255,255,255,.6); display:flex; align-items:center; gap:6px; margin-bottom:4px; }
-.identity-row strong { color:#fff; }
-.lang-row { display:flex; gap:6px; margin-bottom:4px; }
-.lang-btn { background:none; border:1px solid rgba(255,255,255,.15); color:rgba(255,255,255,.5); font-size:10px; padding:2px 6px; cursor:pointer; font-family:inherit; letter-spacing:.04em; }
-.lang-btn:hover { color:rgba(255,255,255,.85); border-color:rgba(255,255,255,.3); }
-.lang-btn.active { background:#2A9D8F; border-color:#2A9D8F; color:#fff; }
-.main-area { flex:1; overflow-y:auto; background:#F7F6F2; }
+.app-shell { display:flex; height:100vh; height:100dvh; overflow:hidden; background:var(--bg); }
+.sidebar { width:248px; flex-shrink:0; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; }
+.sidebar-logo { display:flex; align-items:center; gap:12px; padding:20px 20px 12px; }
+.logo-icon { width:40px; height:40px; border-radius:12px; background:var(--primary); color:#fff; display:grid; place-items:center; flex-shrink:0; }
+.logo-name { font-size:16px; font-weight:700; }
+.logo-sub { font-size:11px; color:var(--text-3); }
+.sidebar-nav { padding:4px 12px; flex:1; overflow-y:auto; }
+.nav-label { font-size:11px; font-weight:600; color:var(--text-3); padding:16px 12px 6px; }
+.nav-item { display:flex; align-items:center; gap:12px; min-height:40px; padding:8px 12px; border-radius:999px; font-size:14px; font-weight:500; color:var(--text-2); text-decoration:none; }
+.nav-item:hover { background:var(--surface-2); color:var(--text); }
+.nav-item.router-link-active { background:var(--primary-soft); color:var(--primary); font-weight:700; }
+.icon { width:20px; height:20px; flex-shrink:0; }
+.sidebar-footer { padding:14px 24px; border-top:1px solid var(--border); font-size:12px; color:var(--text-3); display:flex; flex-direction:column; gap:6px; }
+.identity-row strong { color:var(--text); }
+.lang-row { display:flex; gap:6px; }
+.lang-btn { border:1px solid var(--border); border-radius:999px; color:var(--text-2); font-size:11px; padding:2px 10px; cursor:pointer; }
+.lang-btn.active { background:var(--primary); border-color:var(--primary); color:#fff; }
+.main-area { flex:1; min-width:0; overflow-y:auto; }
+.bottom-bar, .scrim { display:none; }
 
-.mobile-shell { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
-.mobile-main { flex:1; overflow-y:auto; background:#F7F5F1; }
-.mobile-tabbar { display:flex; border-top:1px solid #DDD9D0; background:#fff; padding-bottom:env(safe-area-inset-bottom); }
-.mobile-tab { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 0; font-size:11px; color:#9A938C; text-decoration:none; }
+.mobile-shell { display:flex; flex-direction:column; height:100vh; height:100dvh; overflow:hidden; }
+.mobile-main { flex:1; overflow-y:auto; background:var(--bg); }
+.mobile-tabbar { display:flex; border-top:1px solid var(--border); background:var(--surface); padding-bottom:env(safe-area-inset-bottom); }
+.mobile-tab { flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 0; font-size:11px; color:var(--text-3); text-decoration:none; }
 .mobile-tab span { font-size:18px; }
-.mobile-tab.router-link-active { color:#1D3557; font-weight:600; }
+.mobile-tab.router-link-active { color:var(--primary); font-weight:600; }
+
+/* Schermi stretti: barra in basso, menu completo a scomparsa. */
+@media (max-width: 700px) {
+  .app-shell { flex-direction:column; }
+  .main-area { min-height:0; }
+  .bottom-bar { display:flex; flex-shrink:0; background:var(--surface); border-top:1px solid var(--border); padding-bottom:env(safe-area-inset-bottom); position:relative; z-index:60; }
+  .bottom-item { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 2px; font-size:11px; color:var(--text-3); text-decoration:none; }
+  .bottom-item.router-link-active { color:var(--primary); font-weight:700; }
+  .scrim { display:block; position:fixed; inset:0; background:rgb(0 0 0 / .4); z-index:40; }
+  .sidebar { display:none; position:fixed; left:0; right:0; bottom:calc(56px + env(safe-area-inset-bottom)); width:auto; max-height:75dvh; z-index:50; border-right:0; border-radius:20px 20px 0 0; }
+  .sidebar.open { display:flex; }
+  .sidebar-logo { display:none; }
+}
 
 .boot-check { height:100vh; }
-
-.denied-page { height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:24px; text-align:center; background:#F7F6F2; }
+.denied-page { height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:24px; text-align:center; background:var(--bg); }
 .denied-icon { font-size:40px; }
-.denied-title { font-size:16px; font-weight:600; color:#1D3557; }
-.denied-text { font-size:13px; color:#5C5752; max-width:360px; line-height:1.5; }
+.denied-title { font-size:16px; font-weight:600; }
+.denied-text { font-size:13px; color:var(--text-2); max-width:360px; line-height:1.5; }
 </style>

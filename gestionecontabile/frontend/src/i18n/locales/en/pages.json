@@ -1,0 +1,51 @@
+{
+  "pages": {
+    "newPage": "New page",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "duplicate": "Duplicate",
+    "copy": "copy",
+    "delete": "Delete page",
+    "confirmDelete": "Delete the page \"{name}\"?",
+    "name": "Name",
+    "share": "Share with the family",
+    "shared": "Shared",
+    "untitled": "New page",
+    "add": "Add a widget",
+    "remove": "Remove",
+    "moveUp": "Move earlier",
+    "moveDown": "Move later",
+    "width": "Width",
+    "pagePeriod": "Page period",
+    "empty": "Empty page: press Edit and add a widget.",
+    "nothingPending": "Nothing to confirm",
+    "reportNote": "Uses the filters saved in the report.",
+    "reportMissing": "Report deleted",
+    "sizes": {
+      "1": "One third",
+      "2": "Two thirds",
+      "3": "Full"
+    },
+    "periods": {
+      "month": "This month",
+      "prevMonth": "Last month",
+      "year": "This year",
+      "prevYear": "Last year",
+      "all": "All",
+      "custom": "A specific month"
+    },
+    "types": {
+      "kpis": "Income and expenses",
+      "categories": "Categories and budget",
+      "trend": "Trend",
+      "compare": "Compare periods",
+      "people": "Family and persons",
+      "merchants": "Merchants",
+      "subscriptions": "Recurring expenses",
+      "pending": "To confirm",
+      "balances": "Account balances",
+      "report": "Custom report"
+    }
+  }
+}

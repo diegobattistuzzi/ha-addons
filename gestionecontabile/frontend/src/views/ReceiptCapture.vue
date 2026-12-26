@@ -113,9 +113,19 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { api } from '../api.js'
 
 const { t, locale } = useI18n()
+const route = useRoute()
+// Se l'automazione sulle notifiche ha gia' creato una bozza di spesa
+// (vedi POST /api/ha/notification-expense), il link apre questa vista con
+// l'id di quella transazione: scattare la foto qui la allega alla bozza
+// esistente invece di crearne una nuova (vedi save()).
+const pendingTransactionId = computed(() => {
+  const raw = route.query.pendingTransactionId
+  return raw ? Number(raw) : null
+})
 
 const me = ref(null)
 const meError = ref('')
@@ -324,6 +334,7 @@ async function loadContext(attempt = 1) {
     categories.value = categoriesRes.data
       .filter(c => c.is_active && c.type === 'expense')
       .sort((a, b) => a.name.localeCompare(b.name))
+    if (pendingTransactionId.value) await loadPendingTransaction()
   } catch (e) {
     const isAuthError = e?.response?.status === 401
     if (!isAuthError && attempt < 3) {
@@ -333,6 +344,28 @@ async function loadContext(attempt = 1) {
     meError.value = isAuthError
       ? (e?.response?.data?.detail || t('mobile.scan.contextError'))
       : t('mobile.scan.connectionError')
+  }
+}
+
+// Precompila il form dalla bozza gia' creata da Home Assistant (vedi
+// pendingTransactionId sopra): stessi campi che analyzeReceipt()/parseVoiceText()
+// popolano, cosi' l'utente puo' comunque scattare la foto dopo per correggerli
+// con dati piu' precisi prima di confermare in save().
+async function loadPendingTransaction() {
+  try {
+    const { data } = await api.get(`api/transactions/${pendingTransactionId.value}`)
+    form.value = {
+      amount: data.amount != null ? Math.abs(data.amount) : '',
+      merchantName: data.merchant_name || '',
+      date: data.date || new Date().toISOString().slice(0, 10),
+      categoryId: data.category_id ?? data.ai_category_id ?? '',
+      accountId: data.account_id || '',
+      isCash: !!data.is_cash,
+      destination: data.destination || 'family',
+    }
+    hasResult.value = true
+  } catch (e) {
+    parseError.value = e?.response?.data?.detail || t('mobile.scan.parseError')
   }
 }
 
@@ -448,7 +481,7 @@ async function save() {
   saving.value = true
   saveError.value = ''
   try {
-    const { data: created } = await api.post('api/transactions', {
+    const txPayload = {
       date: form.value.date,
       amount: -Math.abs(Number(form.value.amount)),
       description: form.value.merchantName || t('mobile.scan.defaultDescription'),
@@ -458,7 +491,13 @@ async function save() {
       isCash: form.value.isCash,
       destination: form.value.destination,
       paidByPersonId: me.value?.id,
-    })
+    }
+    // Se la spesa e' arrivata come bozza da Home Assistant (notifica di
+    // pagamento), la completiamo/confermiamo invece di crearne una seconda:
+    // stessa transazione, non un duplicato.
+    const { data: created } = pendingTransactionId.value
+      ? await api.put(`api/transactions/${pendingTransactionId.value}`, { ...txPayload, isConfirmed: true })
+      : await api.post('api/transactions', txPayload)
     // La foto dello scontrino e' servita finora solo per farla leggere all'AI:
     // la alleghiamo ora alla transazione appena creata, cosi' resta consultabile
     // in seguito (Documenti / dettaglio transazione) invece di andare persa.
@@ -489,19 +528,19 @@ onBeforeUnmount(stopDrag)
 </script>
 
 <style scoped>
-.scan { min-height: 100vh; background: #F7F5F1; }
-.topbar { background:#fff; border-bottom:1px solid #DDD9D0; padding:14px 20px; position:sticky; top:0; z-index:10; }
+.scan { min-height: 100vh; background: var(--surface-2); }
+.topbar { background:var(--surface); border-bottom:1px solid var(--border); padding:14px 20px; position:sticky; top:0; z-index:10; }
 .topbar-title { font-size:16px; font-weight:600; }
-.topbar-meta { font-size:12px; color:#9A938C; margin-top:2px; }
+.topbar-meta { font-size:12px; color:var(--text-3); margin-top:2px; }
 
 .crop-stage { display:flex; flex-direction:column; gap:8px; }
 .crop-wrap { position:relative; width:100%; user-select:none; -webkit-user-select:none; touch-action:none; }
 .crop-img { width:100%; height:auto; display:block; border-radius:6px; }
 .crop-overlay { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-.crop-poly { fill:rgba(29,53,87,0.25); stroke:#1D3557; stroke-width:3; }
+.crop-poly { fill:rgba(29,53,87,0.25); stroke:var(--primary); stroke-width:3; }
 .crop-handle {
   position:absolute; width:28px; height:28px; margin-left:-14px; margin-top:-14px;
-  border-radius:50%; background:#1D3557; border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,0.4);
+  border-radius:50%; background:var(--primary); border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,0.4);
   cursor:grab; touch-action:none;
 }
 .crop-actions { display:flex; gap:10px; margin-top:6px; }
@@ -509,34 +548,34 @@ onBeforeUnmount(stopDrag)
 
 .content { padding:20px; max-width:480px; margin:0 auto; }
 
-.photo-drop { display:block; border:2px dashed #DDD9D0; border-radius:8px; padding:32px 16px; text-align:center; cursor:pointer; background:#fff; position:relative; }
+.photo-drop { display:block; border:2px dashed var(--border); border-radius:8px; padding:32px 16px; text-align:center; cursor:pointer; background:var(--surface); position:relative; }
 .photo-drop.busy { opacity:0.6; pointer-events:none; }
 .photo-drop input { position:absolute; inset:0; opacity:0; cursor:pointer; }
-.photo-hint { color:#9A938C; font-size:14px; }
+.photo-hint { color:var(--text-3); font-size:14px; }
 .preview { max-width:100%; max-height:280px; border-radius:6px; }
 
-.or-divider { text-align:center; color:#9A938C; font-size:11px; text-transform:uppercase; letter-spacing:.08em; margin:14px 0; }
+.or-divider { text-align:center; color:var(--text-3); font-size:11px; text-transform:uppercase; letter-spacing:.08em; margin:14px 0; }
 
-.voice-btn { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; padding:14px; font-size:14px; font-weight:600; cursor:pointer; border:2px solid #1D3557; border-radius:8px; background:#fff; color:#1D3557; }
-.voice-btn.listening { background:#E76F51; border-color:#E76F51; color:#fff; animation: pulse 1.4s ease-in-out infinite; }
+.voice-btn { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; padding:14px; font-size:14px; font-weight:600; cursor:pointer; border:2px solid var(--primary); border-radius:8px; background:var(--surface); color:var(--primary); }
+.voice-btn.listening { background:var(--coral); border-color:var(--coral); color:#fff; animation: pulse 1.4s ease-in-out infinite; }
 .voice-btn:disabled { opacity:0.5; cursor:default; }
 .voice-icon { font-size:18px; }
 @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.6; } }
 
-.hint { text-align:center; color:#9A938C; font-size:13px; margin-top:10px; }
-.manual-link { display:block; width:100%; text-align:center; background:none; border:none; color:#1D3557; font-size:13px; text-decoration:underline; cursor:pointer; padding:14px 0 4px; }
-.retry-btn { display:block; margin:10px auto 0; padding:8px 18px; font-size:13px; font-weight:600; cursor:pointer; border:1px solid #E76F51; border-radius:6px; background:#fff; color:#E76F51; }
+.hint { text-align:center; color:var(--text-3); font-size:13px; margin-top:10px; }
+.manual-link { display:block; width:100%; text-align:center; background:none; border:none; color:var(--primary); font-size:13px; text-decoration:underline; cursor:pointer; padding:14px 0 4px; }
+.retry-btn { display:block; margin:10px auto 0; padding:8px 18px; font-size:13px; font-weight:600; cursor:pointer; border:1px solid var(--coral); border-radius:6px; background:var(--surface); color:var(--coral); }
 .empty { text-align:center; padding:16px; font-size:13px; }
-.error-msg { color:#E76F51; }
-.success-msg { color:#2A9D8F; font-weight:600; }
+.error-msg { color:var(--coral); }
+.success-msg { color:var(--teal); font-weight:600; }
 
 .form { margin-top:20px; display:flex; flex-direction:column; gap:14px; }
 .form-group { display:flex; flex-direction:column; gap:4px; }
-.label { font-size:12px; color:#5C5752; font-weight:600; }
-.input { padding:10px 12px; font-size:15px; border:1px solid #DDD9D0; border-radius:6px; }
+.label { font-size:12px; color:var(--text-2); font-weight:600; }
+.input { padding:10px 12px; font-size:15px; border:1px solid var(--border); border-radius:6px; }
 
-.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:8px 14px; font-size:14px; cursor:pointer; border:1px solid #DDD9D0; background:#fff; color:#5C5752; }
-.btn-primary { background:#1D3557; border-color:#1D3557; color:#fff; }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:8px 14px; font-size:14px; cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--text-2); }
+.btn-primary { background:var(--primary); border-color:var(--primary); color:#fff; }
 .btn-block { width:100%; padding:14px; font-size:15px; font-weight:600; }
 .btn:disabled { opacity:0.6; cursor:default; }
 </style>

@@ -122,25 +122,25 @@ function fmt(v) {
    resto dell'app non la supporta, quindi non la introduco solo qui. */
 .trend-chart { position: relative; }
 .trend-svg { width: 100%; height: 220px; display: block; }
-.baseline { stroke: #C3C2B7; stroke-width: 1; }
+.baseline { stroke: var(--text-3); stroke-width: 1; }
 .hit-area { fill: transparent; }
 .seg { transition: opacity .15s; }
 .seg.dim { opacity: .35; }
-.seg-income   { fill: #2A9D8F; }
-.seg-family   { fill: #7B2D8B; }
-.seg-personal { fill: #E8A020; }
-.axis-label { font-size: 10px; fill: #9A938C; text-transform: capitalize; }
+.seg-income   { fill: var(--teal); }
+.seg-family   { fill: var(--purple); }
+.seg-personal { fill: var(--amber); }
+.axis-label { font-size: 10px; fill: var(--text-3); text-transform: capitalize; }
 
-.legend { display: flex; gap: 16px; justify-content: center; margin-top: 4px; font-size: 11.5px; color: #5C5752; }
+.legend { display: flex; gap: 16px; justify-content: center; margin-top: 4px; font-size: 11.5px; color: var(--text-2); }
 .legend-item { display: inline-flex; align-items: center; gap: 6px; }
 .swatch { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
-.swatch-income   { background: #2A9D8F; }
-.swatch-family   { background: #7B2D8B; }
-.swatch-personal { background: #E8A020; }
+.swatch-income   { background: var(--teal); }
+.swatch-family   { background: var(--purple); }
+.swatch-personal { background: var(--amber); }
 
 .tooltip {
   position: absolute; top: 8px; transform: translateX(-50%);
-  background: #1D3557; color: #fff; padding: 8px 10px; font-size: 11.5px;
+  background: var(--primary); color: #fff; padding: 8px 10px; font-size: 11.5px;
   border-radius: 3px; pointer-events: none; white-space: nowrap; z-index: 5;
   box-shadow: 0 4px 10px rgba(0,0,0,.15);
 }
@@ -151,8 +151,8 @@ function fmt(v) {
 /* Tabella dati equivalente al grafico, per accessibilita' e per chi preferisce
    i numeri esatti invece delle barre. */
 .trend-table { width: 100%; margin-top: 14px; font-size: 11.5px; border-collapse: collapse; }
-.trend-table th { text-align: right; color: #9A938C; font-weight: 500; padding: 4px 6px; border-bottom: 1px solid #DDD9D0; }
+.trend-table th { text-align: right; color: var(--text-3); font-weight: 500; padding: 4px 6px; border-bottom: 1px solid var(--border); }
 .trend-table th:first-child, .trend-table td:first-child { text-align: left; text-transform: capitalize; }
-.trend-table td { text-align: right; padding: 4px 6px; border-bottom: 1px solid #F0EEE9; font-variant-numeric: tabular-nums; }
-.empty { text-align: center; padding: 40px; color: #9A938C; font-size: 13px; }
+.trend-table td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--surface-2); font-variant-numeric: tabular-nums; }
+.empty { text-align: center; padding: 40px; color: var(--text-3); font-size: 13px; }
 </style>

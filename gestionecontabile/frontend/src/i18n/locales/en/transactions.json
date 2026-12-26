@@ -39,6 +39,7 @@
       "search": "Search...",
       "allAccounts": "All accounts",
       "allCategories": "All categories",
+      "allProjects": "All projects",
       "all": "All",
       "personalAll": "Personal (all)",
       "personalOf": "Personal - {name}",
@@ -62,6 +63,7 @@
     "bulkBar": {
       "selectedCount": "{count} selected",
       "categoryNoChange": "Category: don't change",
+      "projectNoChange": "Project: don't change",
       "accountNoChange": "Account: don't change",
       "destNoChange": "Destination: don't change",
       "paidByNoChange": "Paid by: don't change",

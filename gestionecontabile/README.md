@@ -183,3 +183,68 @@ Infine, indipendentemente dall'opzione scelta:
 
 Un token può essere revocato in qualsiasi momento dalla stessa schermata
 (`DELETE /api/mobile-tokens/{id}`): il dispositivo perde subito l'accesso.
+
+## Spese dalle notifiche del telefono (Home Assistant, solo Android)
+
+L'app companion di Home Assistant espone l'ultima notifica come sensore:
+un'automazione la invia a CasaSpese, l'IA ne estrae importo ed esercente e la
+spesa resta in **Transazioni** come bozza da confermare.
+
+1. Sul telefono: Impostazioni → App companion → Gestisci sensori → attiva
+   **Last Notification** e concedi l'accesso alle notifiche.
+2. Nella lista consentita del sensore metti **solo le app di banca e
+   pagamento**: il testo resta in Home Assistant e viene inviato al fornitore IA.
+3. In CasaSpese → Persone → **Genera accesso mobile**: il token nel link
+   identifica chi ha pagato. Salvalo in `secrets.yaml`:
+
+```yaml
+casaspese_bearer: "Bearer IL_TUO_TOKEN_MOBILE"
+```
+
+4. In `configuration.yaml` e nelle automazioni, sostituendo le parti in
+   maiuscolo:
+
+```yaml
+rest_command:
+  casaspese_notifica:
+    url: "http://HOST-ADDON:8099/api/ha/notification-expense"
+    method: POST
+    content_type: "application/json"
+    headers:
+      authorization: !secret casaspese_bearer
+    payload: "{{ {'packageName': pacchetto, 'notificationText': testo, 'postedAt': ora} | tojson }}"
+
+automation:
+  - alias: "CasaSpese: spesa da notifica"
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: sensor.TELEFONO_last_notification
+    conditions:
+      - "{{ trigger.to_state.attributes.get('package') in ['PACCHETTO.DELLA.BANCA'] }}"
+    actions:
+      - action: rest_command.casaspese_notifica
+        data:
+          pacchetto: "{{ trigger.to_state.attributes['package'] }}"
+          testo: >-
+            {{ trigger.to_state.attributes.get('android.title', '') }} -
+            {{ trigger.to_state.attributes.get('android.text', '') }}
+          ora: "{{ trigger.to_state.attributes.get('post_time', now().date()) }}"
+        response_variable: risposta
+      - condition: "{{ risposta.status == 201 }}"
+      - action: notify.mobile_app_TELEFONO
+        data:
+          title: "Spese di casa"
+          message: "Spesa rilevata: tocca per aggiungere lo scontrino"
+          data:
+            clickAction: "https://INDIRIZZO-PWA/#/mobile/scan?pendingTransactionId={{ risposta.content.id }}"
+```
+
+`INDIRIZZO-PWA` è l'indirizzo pubblico della PWA (vedi Accesso mobile), su un
+telefono già collegato con "Genera accesso mobile". `HOST-ADDON` è il nome host dell'add-on, indicato nella sua pagina
+informazioni. Controlla i nomi degli attributi del sensore in Strumenti per
+sviluppatori → Stati.
+
+Se l'app della banca aggiorna una notifica già mostrata, l'ora cambia e può
+comparire una seconda bozza: eliminala prima di confermare.
+

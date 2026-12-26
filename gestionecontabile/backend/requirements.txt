@@ -6,3 +6,5 @@ python-dateutil
 httpx
 pypdf
 mcp==1.9.4
+# mcp 1.9.4 importa una funzione interna di pydantic rimossa in 2.14: vedi avvio add-on.
+pydantic>=2.11,<2.14

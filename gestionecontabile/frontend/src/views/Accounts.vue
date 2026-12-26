@@ -349,53 +349,53 @@ onMounted(load)
 </script>
 
 <style scoped>
-.topbar { background:#fff; border-bottom:1px solid #DDD9D0; padding:0 28px; height:56px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
+.topbar { background:var(--surface); border-bottom:1px solid var(--border); padding:0 28px; height:56px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
 .topbar-title { font-size:15px; font-weight:600; }
 .topbar-actions { display:flex; gap:8px; }
 
 .content { padding:28px; max-width:860px; }
-.empty { text-align:center; padding:60px; color:#9A938C; font-size:13px; }
-.error-msg { color:#E76F51; }
+.empty { text-align:center; padding:60px; color:var(--text-3); font-size:13px; }
+.error-msg { color:var(--coral); }
 
 .account-list { display:flex; flex-direction:column; gap:8px; }
-.account-card { background:#fff; border:1px solid #DDD9D0; padding:16px 20px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.account-card { background:var(--surface); border:1px solid var(--border); padding:16px 20px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
 .account-left  { display:flex; align-items:center; gap:14px; }
 .account-bank-logo { font-size:24px; width:40px; text-align:center; flex-shrink:0; }
 .account-name  { font-size:14px; font-weight:600; }
-.account-meta  { font-size:12px; color:#9A938C; margin-top:3px; }
-.account-iban  { font-size:11px; color:#9A938C; font-family:monospace; margin-top:2px; }
-.account-settlement { font-size:11px; color:#9A938C; margin-top:2px; }
-.own-shared   { color:#2A9D8F; }
-.own-personal { color:#E8A020; }
+.account-meta  { font-size:12px; color:var(--text-3); margin-top:3px; }
+.account-iban  { font-size:11px; color:var(--text-3); font-family:monospace; margin-top:2px; }
+.account-settlement { font-size:11px; color:var(--text-3); margin-top:2px; }
+.own-shared   { color:var(--teal); }
+.own-personal { color:var(--amber); }
 .account-right { display:flex; align-items:center; gap:12px; flex-shrink:0; }
 .account-balance { font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; }
-.account-balance.pos { color:#2A9D8F; }
-.account-balance.neg { color:#E76F51; }
+.account-balance.pos { color:var(--teal); }
+.account-balance.neg { color:var(--coral); }
 .account-actions { display:flex; gap:4px; }
 
-.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 14px; font-size:13px; cursor:pointer; border:1px solid #DDD9D0; background:#fff; color:#5C5752; }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 14px; font-size:13px; cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--text-2); }
 .btn:disabled { opacity:.5; cursor:not-allowed; }
-.btn-primary { background:#1D3557; color:#fff; border-color:#1D3557; }
+.btn-primary { background:var(--primary); color:#fff; border-color:var(--primary); }
 .btn-sm { padding:5px 10px; font-size:12px; }
-.btn-icon { width:28px; height:28px; border:1px solid #DDD9D0; background:#fff; cursor:pointer; font-size:12px; display:grid; place-items:center; }
-.btn-icon.danger:hover { background:#FCF0EC; border-color:#E76F51; color:#E76F51; }
+.btn-icon { width:28px; height:28px; border:1px solid var(--border); background:var(--surface); cursor:pointer; font-size:12px; display:grid; place-items:center; }
+.btn-icon.danger:hover { background:var(--coral-soft); border-color:var(--coral); color:var(--coral); }
 
 .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:100; display:grid; place-items:center; }
-.modal { background:#fff; width:480px; max-width:95vw; border:1px solid #DDD9D0; display:flex; flex-direction:column; }
-.modal-header { padding:16px 20px; border-bottom:1px solid #DDD9D0; display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:600; }
+.modal { background:var(--surface); width:480px; max-width:95vw; border:1px solid var(--border); display:flex; flex-direction:column; }
+.modal-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:600; }
 .modal-body   { padding:20px; display:flex; flex-direction:column; gap:14px; }
-.modal-footer { padding:16px 20px; border-top:1px solid #DDD9D0; display:flex; justify-content:flex-end; gap:8px; }
+.modal-footer { padding:16px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px; }
 .form-row  { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
 .form-group { display:flex; flex-direction:column; gap:6px; }
-.label { font-size:12px; font-weight:500; color:#5C5752; }
-.input { padding:8px 11px; border:1px solid #DDD9D0; background:#F7F6F2; font-size:13px; font-family:inherit; outline:none; }
-.input:focus { border-color:#1D3557; background:#fff; }
-.form-error { font-size:12px; color:#E76F51; }
-.field-hint { font-size:11px; color:#9A938C; line-height:1.4; }
+.label { font-size:12px; font-weight:500; color:var(--text-2); }
+.input { padding:8px 11px; border:1px solid var(--border); background:var(--surface-2); font-size:13px; font-family:inherit; outline:none; }
+.input:focus { border-color:var(--primary); background:var(--surface); }
+.form-error { font-size:12px; color:var(--coral); }
+.field-hint { font-size:11px; color:var(--text-3); line-height:1.4; }
 .co-owners-list { display:flex; flex-direction:column; gap:6px; }
 .co-owner-item { display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; }
 .checkpoint-list { display:flex; flex-direction:column; gap:2px; }
-.checkpoint-row { display:flex; align-items:center; gap:10px; font-size:13px; padding:6px 0; border-bottom:1px solid #F0EEE9; }
+.checkpoint-row { display:flex; align-items:center; gap:10px; font-size:13px; padding:6px 0; border-bottom:1px solid var(--surface-2); }
 .checkpoint-date { flex:1; }
 .checkpoint-row .num { font-variant-numeric:tabular-nums; }
 </style>

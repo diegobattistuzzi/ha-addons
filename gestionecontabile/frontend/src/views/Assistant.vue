@@ -7,7 +7,10 @@
       <div class="tab-row">
         <button class="tab-btn" :class="{ active: mode === 'summary' }" @click="mode = 'summary'">{{ t('assistant.tabs.summary') }}</button>
         <button class="tab-btn" :class="{ active: mode === 'chat' }" @click="mode = 'chat'">{{ t('assistant.tabs.chat') }}</button>
+        <button class="tab-btn" :class="{ active: mode === 'custom' }" @click="mode = 'custom'">{{ t('reports.tabs.custom') }}</button>
       </div>
+
+      <ReportBuilder v-if="mode === 'custom'" />
 
       <template v-if="mode === 'summary'">
         <div class="period-row">
@@ -48,7 +51,7 @@
         </div>
       </template>
 
-      <template v-else>
+      <template v-else-if="mode === 'chat'">
         <div class="chat-layout">
           <div class="chat-sidebar">
             <button class="btn btn-sm" style="width:100%;margin-bottom:8px" @click="newConversation">+ {{ t('assistant.chat.newConversation') }}</button>
@@ -99,6 +102,7 @@ import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { api } from '../api.js'
 import SimpleBarChart from '../components/SimpleBarChart.vue'
+import ReportBuilder from '../components/ReportBuilder.vue'
 
 const { t } = useI18n()
 
@@ -265,48 +269,48 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.topbar { background:#fff; border-bottom:1px solid #DDD9D0; padding:0 28px; height:56px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
+.topbar { background:var(--surface); border-bottom:1px solid var(--border); padding:0 28px; height:56px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
 .topbar-title { font-size:15px; font-weight:600; }
 .content { padding:28px; }
 .tab-row { display:flex; gap:8px; margin-bottom:20px; }
-.tab-btn { padding:8px 18px; border:1px solid #DDD9D0; font-size:12.5px; cursor:pointer; background:#fff; color:#5C5752; }
-.tab-btn.active { background:#1D3557; color:#fff; border-color:#1D3557; }
+.tab-btn { padding:8px 18px; border:1px solid var(--border); font-size:12.5px; cursor:pointer; background:var(--surface); color:var(--text-2); }
+.tab-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
 .period-row { display:flex; align-items:center; gap:8px; margin-bottom:24px; flex-wrap:wrap; }
-.input { padding:8px 11px; border:1px solid #DDD9D0; background:#F7F6F2; font-size:13px; font-family:inherit; outline:none; }
-.input:focus { border-color:#1D3557; background:#fff; }
+.input { padding:8px 11px; border:1px solid var(--border); background:var(--surface-2); font-size:13px; font-family:inherit; outline:none; }
+.input:focus { border-color:var(--primary); background:var(--surface); }
 .period-picker { margin-right:8px; }
-.card { background:#fff; border:1px solid #DDD9D0; padding:20px; }
+.card { background:var(--surface); border:1px solid var(--border); padding:20px; }
 .card-title-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
 .card-title { font-size:13px; font-weight:600; }
-.btn { display:inline-flex; align-items:center; padding:7px 14px; font-size:13px; cursor:pointer; border:1px solid #DDD9D0; background:#fff; color:#5C5752; }
-.btn-primary { background:#1D3557; color:#fff; border-color:#1D3557; }
+.btn { display:inline-flex; align-items:center; padding:7px 14px; font-size:13px; cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--text-2); }
+.btn-primary { background:var(--primary); color:#fff; border-color:var(--primary); }
 .btn-sm { padding:5px 10px; font-size:12px; }
 .btn:disabled { opacity:.5; cursor:default; }
-.btn-icon { border:1px solid #DDD9D0; background:#fff; width:26px; height:26px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:#5C5752; }
-.btn-icon.danger:hover { color:#E76F51; border-color:#E76F51; }
-.empty { text-align:center; padding:24px; color:#9A938C; font-size:13px; }
-.error-msg { color:#E76F51; }
+.btn-icon { border:1px solid var(--border); background:var(--surface); width:26px; height:26px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-2); }
+.btn-icon.danger:hover { color:var(--coral); border-color:var(--coral); }
+.empty { text-align:center; padding:24px; color:var(--text-3); font-size:13px; }
+.error-msg { color:var(--coral); }
 .markdown :deep(p) { margin:0 0 8px; font-size:13px; line-height:1.6; }
 .markdown :deep(ul) { margin:0 0 8px 18px; font-size:13px; }
-.markdown :deep(strong) { color:#1D3557; }
+.markdown :deep(strong) { color:var(--primary); }
 
 .anomaly-list { display:flex; flex-direction:column; gap:8px; }
-.anomaly-row { padding:10px 12px; font-size:12.5px; border-left:3px solid #DDD9D0; background:#F7F6F2; }
-.anomaly-row.sev-high { border-color:#E76F51; background:#FCF0EC; }
-.anomaly-row.sev-medium { border-color:#E8A020; background:#FBF3E6; }
-.anomaly-row.sev-low { border-color:#9A938C; }
+.anomaly-row { padding:10px 12px; font-size:12.5px; border-left:3px solid var(--border); background:var(--surface-2); }
+.anomaly-row.sev-high { border-color:var(--coral); background:var(--coral-soft); }
+.anomaly-row.sev-medium { border-color:var(--amber); background:var(--amber-soft); }
+.anomaly-row.sev-low { border-color:var(--text-3); }
 
 .chat-layout { display:grid; grid-template-columns:240px 1fr; gap:16px; height:calc(100vh - 180px); }
-.chat-sidebar { background:#fff; border:1px solid #DDD9D0; padding:12px; overflow-y:auto; }
+.chat-sidebar { background:var(--surface); border:1px solid var(--border); padding:12px; overflow-y:auto; }
 .conversation-row { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:8px; font-size:12.5px; cursor:pointer; }
-.conversation-row:hover, .conversation-row.active { background:#F0EEE9; }
+.conversation-row:hover, .conversation-row.active { background:var(--surface-2); }
 .conversation-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .chat-main { display:flex; flex-direction:column; gap:12px; min-height:0; }
-.chat-messages { flex:1; overflow-y:auto; background:#fff; border:1px solid #DDD9D0; padding:16px; display:flex; flex-direction:column; gap:10px; }
+.chat-messages { flex:1; overflow-y:auto; background:var(--surface); border:1px solid var(--border); padding:16px; display:flex; flex-direction:column; gap:10px; }
 .bubble-row { display:flex; }
 .bubble-row.user { justify-content:flex-end; }
 .bubble { max-width:75%; padding:10px 14px; font-size:13px; border-radius:2px; }
-.bubble.user { background:#1D3557; color:#fff; }
-.bubble.assistant { background:#F0EEE9; color:#333; }
+.bubble.user { background:var(--primary); color:#fff; }
+.bubble.assistant { background:var(--surface-2); color:var(--text); }
 .chat-input-row { display:flex; gap:8px; }
 </style>

@@ -23,7 +23,7 @@ const props = defineProps({
   rows: { type: Array, required: true }, // [{ label, value }]
 })
 
-const PALETTE = ['#1D3557', '#2A9D8F', '#E8A020', '#E76F51', '#7B2D8B', '#457B9D', '#A8DADC', '#9A938C']
+const PALETTE = ['#0288D1', '#2A9D8F', '#E8A020', '#E76F51', '#7B2D8B', '#457B9D', '#A8DADC', '#9A938C']
 function colorFor(i) { return PALETTE[i % PALETTE.length] }
 
 const maxAbs = computed(() => Math.max(1, ...props.rows.map(r => Math.abs(r.value))))
@@ -38,8 +38,8 @@ function fmt(v) {
 .bar-chart { display: flex; flex-direction: column; gap: 10px; }
 .bar-row { display: grid; grid-template-columns: 140px 1fr 90px; align-items: center; gap: 10px; font-size: 12px; }
 .bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bar-track { height: 10px; background: #F0EEE9; border-radius: 2px; overflow: hidden; }
+.bar-track { height: 10px; background: var(--surface-2); border-radius: 2px; overflow: hidden; }
 .bar-fill { height: 100%; transition: width .3s; border-radius: 2px; }
 .bar-value { text-align: right; font-variant-numeric: tabular-nums; }
-.empty { text-align: center; padding: 20px; color: #9A938C; font-size: 13px; }
+.empty { text-align: center; padding: 20px; color: var(--text-3); font-size: 13px; }
 </style>

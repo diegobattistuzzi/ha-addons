@@ -1,0 +1,40 @@
+{
+  "analysis": {
+    "title": "Analysis",
+    "month": "Month",
+    "year": "Year",
+    "all": "All",
+    "allPersons": "All persons",
+    "tabs": {
+      "categories": "Categories",
+      "trend": "Trend",
+      "people": "Family and persons",
+      "merchants": "Merchants and subscriptions",
+      "compare": "Compare"
+    },
+    "income": "Income",
+    "expenses": "Expenses",
+    "net": "Difference",
+    "vsPrevious": "vs previous period",
+    "vsLastYear": "vs a year earlier",
+    "uncategorized": "Uncategorized",
+    "budget": "budget",
+    "empty": "No confirmed transactions in this period.",
+    "peopleNote": "This tab uses the period only, not the account and person filters.",
+    "merchants": "Where you spend most",
+    "subscriptions": "Recurring expenses (whole history)",
+    "perMonth": "per month",
+    "drill": "From analysis:",
+    "clearDrill": "Clear filter",
+    "trendNote": "Last 12 months with transactions up to the selected period.",
+    "yearBefore": "Same period, year before",
+    "previousPeriod": "Previous period",
+    "period_a": "Period A",
+    "period_b": "Period B",
+    "from": "from",
+    "to": "to",
+    "fillB": "Set B:",
+    "unequal": "Note: the periods have different lengths (A {a} months, B {b} months).",
+    "badRange": "The start month must come before the end month."
+  }
+}

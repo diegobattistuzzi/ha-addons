@@ -7,13 +7,22 @@
   --surface:   #FFFFFF;
   --surface-2: #F0EEE9;
   --border:    #DDD9D0;
-  --navy:      #1D3557;
+  --navy:      var(--primary);
   --teal:      #2A9D8F;
   --coral:     #E76F51;
   --amber:     #E8A020;
   --text:      #1A1917;
   --text-2:    #5C5752;
   --text-3:    #9A938C;
+  --primary:   #0288D1;
+  --purple:    #8E44AD;
+  --primary-soft: color-mix(in srgb, var(--primary) 14%, var(--surface));
+  --teal-soft:    color-mix(in srgb, var(--teal) 14%, var(--surface));
+  --coral-soft:   color-mix(in srgb, var(--coral) 14%, var(--surface));
+  --amber-soft:   color-mix(in srgb, var(--amber) 16%, var(--surface));
+  --purple-soft:  color-mix(in srgb, var(--purple) 16%, var(--surface));
+  --radius:    16px;
+  --shadow:    0 1px 2px rgb(0 0 0 / .06), 0 4px 16px rgb(0 0 0 / .05);
 }
 
 * { box-sizing: border-box; }
@@ -33,3 +42,18 @@ body {
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* Componenti comuni in stile Home Assistant: usano solo le variabili, cosi'
+   funzionano anche col tema scuro (vedi ha-theme.js). */
+@layer components {
+  .ui-topbar { position:sticky; top:0; z-index:10; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; min-height:60px; padding:10px 24px; background:var(--surface); border-bottom:1px solid var(--border); }
+  .ui-screen { min-height:100%; background:var(--bg); color:var(--text); }
+  .ui-title { font-size:18px; font-weight:600; }
+  .ui-page { max-width:920px; margin:0 auto; padding:24px; display:flex; flex-direction:column; gap:16px; }
+  .ui-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); padding:20px; }
+  .ui-input { min-height:38px; padding:6px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); color:var(--text); font:inherit; font-size:13px; }
+  .ui-input:focus-visible, .ui-segment button:focus-visible { outline:2px solid var(--primary); outline-offset:1px; }
+  .ui-segment { display:inline-flex; gap:2px; padding:3px; border-radius:12px; background:var(--surface-2); }
+  .ui-segment button { min-height:32px; padding:4px 14px; border-radius:9px; font-size:13px; font-weight:500; color:var(--text-2); }
+  .ui-segment button.active { background:var(--primary); color:#fff; }
+}

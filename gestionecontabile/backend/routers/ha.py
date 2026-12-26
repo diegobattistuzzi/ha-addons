@@ -1,3 +1,4 @@
+import hashlib
 import json
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -6,7 +7,7 @@ import httpx
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from .. import config, db, email_enrich, email_poller
+from .. import access, ai_client, config, db, email_enrich, email_poller
 from ..db import fetchall, fetchone
 from ..util import ensure_int
 from .accounts import _compute_account_balances
@@ -188,6 +189,88 @@ def ha_add_expense(payload: Dict[str, Any]):
         'notes': payload.get('notes'),
     }
     return JSONResponse(status_code=201, content=_insert_transaction(tx_payload, import_source='ha-service'))
+
+
+@router.post('/api/ha/notification-expense')
+def ha_notification_expense(payload: Dict[str, Any], request: Request):
+    """Riceve il testo grezzo di una notifica di pagamento intercettata
+    da Home Assistant (sensore Last Notification, vedi README.md) e la trasforma in una
+    bozza di spesa via AI, stesso principio di /api/transactions/ai-parse:
+    l'AI propone, l'utente conferma sempre a mano (qui via PWA scontrino,
+    che aggancia la foto alla stessa transazione invece di crearne una
+    nuova). A differenza di add-expense, l'identita' di chi paga e' nota con
+    certezza dal token mobile, non risolta per nome."""
+    current_person = access.get_current_person(request)
+    if not current_person:
+        raise HTTPException(status_code=401, detail='Token mobile non valido')
+    package_name = (payload.get('packageName') or '').strip()
+    notification_text = (payload.get('notificationText') or '').strip()
+    if not package_name or not notification_text:
+        raise HTTPException(status_code=400, detail="Campi obbligatori mancanti: 'packageName' e 'notificationText'")
+
+    # L'ora della notifica distingue due pagamenti con lo stesso testo (es. lo
+    # stesso caffe' in giorni diversi). Senza 'postedAt' si ripiega sul giorno.
+    posted_at = str(payload.get('postedAt') or datetime.utcnow().strftime('%Y-%m-%d')).strip()
+    import_hash = hashlib.sha256(
+        f'android-notification|{current_person["id"]}|{package_name}|{posted_at}|{notification_text}'.encode('utf-8')
+    ).hexdigest()
+
+    categories = fetchall("SELECT id, name FROM categories WHERE is_active = 1 AND type = 'expense' ORDER BY sort_order")
+    accounts = fetchall('SELECT id, name FROM accounts WHERE is_active = 1')
+    today = datetime.utcnow().strftime('%Y-%m-%d')
+    cats_text = '\n'.join(f"- id={c['id']}: {c['name']}" for c in categories)
+    accs_text = '\n'.join(f"- id={a['id']}: {a['name']}" for a in accounts)
+    prompt = f"""Sei un assistente che estrae i dati di una spesa dal testo di una notifica di pagamento (banca, wallet, app di pagamento) sul telefono di un utente italiano.
+
+Data di oggi: {today}
+
+Categorie disponibili (usa solo questi id, o null se nessuna e' plausibile):
+{cats_text}
+
+Conti disponibili (usa solo questi id, o null se il conto non e' menzionato o non lo riconosci):
+{accs_text}
+
+App che ha generato la notifica (package Android): {package_name}
+Testo della notifica: "{notification_text}"
+
+Rispondi SOLO con un oggetto JSON valido (nessun testo extra, nessun blocco markdown):
+{{"amount": 23.50, "description": "descrizione sintetica della spesa (es. esercente)", "date": "YYYY-MM-DD", "categoryId": 12, "accountId": 3, "confidence": 0.8}}
+
+Regole:
+- amount sempre un numero positivo, o null se il testo non descrive un pagamento/spesa riconoscibile
+- date: se non indicata nel testo usa la data di oggi indicata sopra, formato YYYY-MM-DD
+- confidence: quanto sei sicuro dell'interpretazione complessiva, da 0 a 1
+- se un campo non e' determinabile con sicurezza, usa null per quel campo"""
+
+    try:
+        content = ai_client.ask_ai(prompt, task_name='casaspese_notification_expense', max_tokens=300)
+        data = ai_client.parse_json_object(content)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+    if data.get('amount') is None:
+        raise HTTPException(status_code=422, detail="Il testo della notifica non descrive una spesa riconoscibile")
+
+    account_id = ensure_int(data.get('accountId')) or _default_account_id()
+    if not account_id:
+        raise HTTPException(
+            status_code=400,
+            detail='Nessun conto risolvibile: configura un conto condiviso attivo o una preferenza in Impostazioni.',
+        )
+    tx_payload = {
+        'date': data.get('date') or today,
+        'amount': -abs(float(data['amount'])),
+        'description': data.get('description') or notification_text[:120],
+        'accountId': account_id,
+        'categoryId': None,
+        'aiCategoryId': ensure_int(data.get('categoryId')),
+        'aiConfidence': data.get('confidence'),
+        'paidByPersonId': current_person['id'],
+    }
+    result = _insert_transaction(
+        tx_payload, import_source='android-notification', is_confirmed=False, import_hash=import_hash
+    )
+    return JSONResponse(status_code=201, content=result)
 
 
 @router.post('/api/ha/approve-pending')

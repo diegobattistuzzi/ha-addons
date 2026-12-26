@@ -232,40 +232,40 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.topbar { background:#fff; border-bottom:1px solid #DDD9D0; padding:0 28px; height:56px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
+.topbar { background:var(--surface); border-bottom:1px solid var(--border); padding:0 28px; height:56px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
 .topbar-title { font-size:15px; font-weight:600; }
 .topbar-actions { display:flex; align-items:center; gap:8px; }
-.saved-badge { font-size:12px; color:#2A9D8F; font-weight:500; }
-.backup-summary { margin-top:12px; font-size:12.5px; color:#5C5752; display:flex; flex-direction:column; gap:4px; }
+.saved-badge { font-size:12px; color:var(--teal); font-weight:500; }
+.backup-summary { margin-top:12px; font-size:12.5px; color:var(--text-2); display:flex; flex-direction:column; gap:4px; }
 .backup-row { text-transform:capitalize; }
-.error-badge { font-size:12px; color:#E76F51; font-weight:500; max-width:300px; }
+.error-badge { font-size:12px; color:var(--coral); font-weight:500; max-width:300px; }
 
 .content { padding:28px; max-width:860px; }
 
 .status-bar { padding:10px 16px; font-size:12px; margin-bottom:24px; display:flex; align-items:center; justify-content:space-between; }
-.status-bar.ok   { background:#E6F5F3; color:#2A9D8F; border:1px solid #2A9D8F; }
-.status-bar.fail { background:#FCF0EC; color:#E76F51; border:1px solid #E76F51; }
+.status-bar.ok   { background:var(--teal-soft); color:var(--teal); border:1px solid var(--teal); }
+.status-bar.fail { background:var(--coral-soft); color:var(--coral); border:1px solid var(--coral); }
 .status-detail { font-family:monospace; font-size:11px; opacity:.7; }
 
 .section { margin-bottom:32px; }
-.section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; padding-bottom:10px; border-bottom:2px solid #1D3557; }
-.section-header h2 { font-size:14px; font-weight:600; color:#1D3557; margin:0; }
+.section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; padding-bottom:10px; border-bottom:2px solid var(--primary); }
+.section-header h2 { font-size:14px; font-weight:600; color:var(--primary); margin:0; }
 
-.input { padding:8px 11px; border:1px solid #DDD9D0; background:#F7F6F2; font-size:13px; font-family:inherit; outline:none; flex:1; min-width:120px; }
-.input:focus { border-color:#1D3557; background:#fff; }
-.btn { display:inline-flex; align-items:center; padding:7px 14px; font-size:13px; cursor:pointer; border:1px solid #DDD9D0; background:#fff; color:#5C5752; }
+.input { padding:8px 11px; border:1px solid var(--border); background:var(--surface-2); font-size:13px; font-family:inherit; outline:none; flex:1; min-width:120px; }
+.input:focus { border-color:var(--primary); background:var(--surface); }
+.btn { display:inline-flex; align-items:center; padding:7px 14px; font-size:13px; cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--text-2); }
 .btn-sm { padding:5px 10px; font-size:12px; }
 
 .budget-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
-.budget-row { display:flex; align-items:center; gap:8px; padding:8px 12px; background:#fff; border:1px solid #DDD9D0; }
+.budget-row { display:flex; align-items:center; gap:8px; padding:8px 12px; background:var(--surface); border:1px solid var(--border); }
 .budget-icon { font-size:16px; flex-shrink:0; }
 .budget-name { font-size:12px; flex:1; }
 .budget-input-wrap { display:flex; align-items:center; gap:4px; }
-.budget-currency { font-size:12px; color:#9A938C; }
+.budget-currency { font-size:12px; color:var(--text-3); }
 .input-budget { width:72px; min-width:0; flex:none; padding:6px 8px; }
 
 .settings-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; max-width:340px; }
 .form-group { display:flex; flex-direction:column; gap:6px; }
-.label { font-size:12px; font-weight:500; color:#5C5752; }
-.info-box { margin-top:16px; padding:12px 16px; background:#EBF0F6; border:1px solid #1D3557; font-size:12px; color:#1D3557; line-height:1.6; }
+.label { font-size:12px; font-weight:500; color:var(--text-2); }
+.info-box { margin-top:16px; padding:12px 16px; background:var(--primary-soft); border:1px solid var(--primary); font-size:12px; color:var(--primary); line-height:1.6; }
 </style>

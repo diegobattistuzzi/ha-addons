@@ -7,7 +7,7 @@
     },
     "loading": "Loading...",
     "empty": {
-      "text": "No data — add persons and transactions with {paidBy} filled in."
+      "text": "No data — add persons and link their accounts to them."
     },
     "debt": {
       "owes": "owes",
@@ -15,20 +15,22 @@
       "balanced": "Balance settled — no debt between persons."
     },
     "stats": {
-      "contributed": "Contributions to shared account",
-      "familySpent": "Share of shared expenses",
-      "personalSpent": "Personal expenses",
-      "netBalance": "Net balance"
+      "ownSpent": "Spent on self",
+      "familySpent": "Spent on family",
+      "total": "Total spent"
     },
     "note": {
       "title": "How it works:",
-      "body": "Every income into a shared account is considered a contribution from whoever paid. Family expenses are split equally. Personal expenses are entirely charged to whoever made them.",
-      "footerBefore": "For correct calculations always fill in the",
-      "paidBy": "\"Paid by\"",
-      "footerAfter": "field in transactions."
+      "body": "For each person, only outgoing transactions from their personal accounts count: those marked Family, transfers included, are family spending; the rest is spending on self. Transfers not marked Family are not expenses. The Family summary always excludes transfers. The debt is half the difference between what each person spent on the family."
     },
     "errors": {
       "loadFailed": "Loading error"
+    },
+    "family": {
+      "title": "Family",
+      "income": "Income",
+      "expenses": "Expenses",
+      "net": "Difference"
     }
   }
 }

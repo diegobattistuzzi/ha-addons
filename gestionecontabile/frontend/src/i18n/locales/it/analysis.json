@@ -1,0 +1,40 @@
+{
+  "analysis": {
+    "title": "Analisi",
+    "month": "Mese",
+    "year": "Anno",
+    "all": "Tutto",
+    "allPersons": "Tutte le persone",
+    "tabs": {
+      "categories": "Categorie",
+      "trend": "Andamento",
+      "people": "Famiglia e persone",
+      "merchants": "Esercenti e abbonamenti",
+      "compare": "Confronto"
+    },
+    "income": "Entrate",
+    "expenses": "Uscite",
+    "net": "Differenza",
+    "vsPrevious": "sul periodo precedente",
+    "vsLastYear": "sull'anno prima",
+    "uncategorized": "Senza categoria",
+    "budget": "budget",
+    "empty": "Nessun movimento confermato nel periodo.",
+    "peopleNote": "Questa scheda usa solo il periodo: non i filtri conto e persona.",
+    "merchants": "Dove spendi di più",
+    "subscriptions": "Spese ricorrenti (su tutto lo storico)",
+    "perMonth": "al mese",
+    "drill": "Dall’analisi:",
+    "clearDrill": "Togli filtro",
+    "trendNote": "Ultimi 12 mesi con movimenti fino al periodo scelto.",
+    "yearBefore": "Stesso periodo, anno prima",
+    "previousPeriod": "Periodo precedente",
+    "period_a": "Periodo A",
+    "period_b": "Periodo B",
+    "from": "da",
+    "to": "a",
+    "fillB": "Imposta B:",
+    "unequal": "Attenzione: i periodi hanno durata diversa (A {a} mesi, B {b} mesi).",
+    "badRange": "Il mese di inizio deve precedere quello di fine."
+  }
+}

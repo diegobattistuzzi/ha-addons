@@ -26,7 +26,7 @@
 
       <div v-else class="person-grid">
         <div v-for="p in persons" :key="p.id" class="person-card">
-          <div class="person-avatar" :style="{ background: p.color || '#1D3557' }">
+          <div class="person-avatar" :style="{ background: p.color || 'var(--primary)' }">
             {{ initials(p.name) }}
           </div>
           <div class="person-info">
@@ -552,64 +552,64 @@ onMounted(() => { load(); loadHaWhoAmI() })
 </script>
 
 <style scoped>
-.topbar { background:#fff; border-bottom:1px solid #DDD9D0; padding:0 28px; height:56px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
+.topbar { background:var(--surface); border-bottom:1px solid var(--border); padding:0 28px; height:56px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
 .topbar-title { font-size:15px; font-weight:600; }
 .topbar-actions { display:flex; gap:8px; }
 
 .content { padding:28px; max-width:900px; }
 
 .banner { padding:10px 16px; font-size:13px; margin-bottom:16px; border:1px solid; }
-.banner.ok  { background:#E6F5F3; color:#2A9D8F; border-color:#2A9D8F; }
-.banner.err { background:#FCF0EC; color:#E76F51; border-color:#E76F51; }
+.banner.ok  { background:var(--teal-soft); color:var(--teal); border-color:var(--teal); }
+.banner.err { background:var(--coral-soft); color:var(--coral); border-color:var(--coral); }
 .identity-banner { line-height:1.5; }
-.person-badge.ha-linked { background:#E6F5F3; color:#2A9D8F; }
+.person-badge.ha-linked { background:var(--teal-soft); color:var(--teal); }
 
-.empty { text-align:center; padding:60px; color:#9A938C; font-size:13px; }
-.error-msg { color:#E76F51; }
+.empty { text-align:center; padding:60px; color:var(--text-3); font-size:13px; }
+.error-msg { color:var(--coral); }
 
 .person-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr)); gap:12px; }
-.person-card { background:#fff; border:1px solid #DDD9D0; padding:16px; display:flex; align-items:center; gap:14px; }
+.person-card { background:var(--surface); border:1px solid var(--border); padding:16px; display:flex; align-items:center; gap:14px; }
 .person-avatar { width:44px; height:44px; border-radius:0; display:grid; place-items:center; font-size:15px; font-weight:700; color:#fff; flex-shrink:0; }
 .person-info { flex:1; min-width:0; }
 .person-name  { font-size:14px; font-weight:600; }
-.person-email { font-size:12px; color:#9A938C; margin-top:2px; }
-.person-badge { display:inline-block; margin-top:5px; padding:2px 7px; font-size:10px; background:#EBF0F6; color:#1D3557; letter-spacing:.04em; }
-.imap-status { font-size:11px; color:#9A938C; margin-top:4px; }
+.person-email { font-size:12px; color:var(--text-3); margin-top:2px; }
+.person-badge { display:inline-block; margin-top:5px; padding:2px 7px; font-size:10px; background:var(--primary-soft); color:var(--primary); letter-spacing:.04em; }
+.imap-status { font-size:11px; color:var(--text-3); margin-top:4px; }
 .person-actions { display:flex; flex-direction:column; gap:4px; }
 
-.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 14px; font-size:13px; cursor:pointer; border:1px solid #DDD9D0; background:#fff; color:#5C5752; }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:7px 14px; font-size:13px; cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--text-2); }
 .btn:disabled { opacity:.5; cursor:not-allowed; }
-.btn-primary { background:#1D3557; color:#fff; border-color:#1D3557; }
+.btn-primary { background:var(--primary); color:#fff; border-color:var(--primary); }
 .btn-sm { padding:5px 10px; font-size:12px; }
-.btn-icon { width:28px; height:28px; border:1px solid #DDD9D0; background:#fff; cursor:pointer; font-size:12px; display:grid; place-items:center; }
-.btn-icon.danger:hover { background:#FCF0EC; border-color:#E76F51; color:#E76F51; }
+.btn-icon { width:28px; height:28px; border:1px solid var(--border); background:var(--surface); cursor:pointer; font-size:12px; display:grid; place-items:center; }
+.btn-icon.danger:hover { background:var(--coral-soft); border-color:var(--coral); color:var(--coral); }
 
 .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:100; display:grid; place-items:center; }
-.modal { background:#fff; width:420px; max-width:95vw; border:1px solid #DDD9D0; display:flex; flex-direction:column; }
-.modal-header { padding:16px 20px; border-bottom:1px solid #DDD9D0; display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:600; }
+.modal { background:var(--surface); width:420px; max-width:95vw; border:1px solid var(--border); display:flex; flex-direction:column; }
+.modal-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:600; }
 .modal-body   { padding:20px; display:flex; flex-direction:column; gap:14px; }
-.modal-footer { padding:16px 20px; border-top:1px solid #DDD9D0; display:flex; justify-content:flex-end; gap:8px; }
+.modal-footer { padding:16px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px; }
 .form-group { display:flex; flex-direction:column; gap:6px; }
-.label { font-size:12px; font-weight:500; color:#5C5752; }
-.input { padding:8px 11px; border:1px solid #DDD9D0; background:#F7F6F2; font-size:13px; font-family:inherit; outline:none; }
-.input:focus { border-color:#1D3557; background:#fff; }
+.label { font-size:12px; font-weight:500; color:var(--text-2); }
+.input { padding:8px 11px; border:1px solid var(--border); background:var(--surface-2); font-size:13px; font-family:inherit; outline:none; }
+.input:focus { border-color:var(--primary); background:var(--surface); }
 .color-row { display:flex; gap:8px; flex-wrap:wrap; }
 .color-dot { width:24px; height:24px; cursor:pointer; border:2px solid transparent; }
-.color-dot.selected { outline:2px solid #1D3557; outline-offset:2px; }
+.color-dot.selected { outline:2px solid var(--primary); outline-offset:2px; }
 .check { display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; }
-.form-error { font-size:12px; color:#E76F51; }
+.form-error { font-size:12px; color:var(--coral); }
 .backfill-progress { display:flex; flex-direction:column; gap:6px; }
-.backfill-stage { font-size:12px; color:#5C5752; }
-.progress-bar { height:6px; background:#F0EEE9; overflow:hidden; }
-.progress-fill { height:100%; background:#1D3557; transition:width .2s ease; }
+.backfill-stage { font-size:12px; color:var(--text-2); }
+.progress-bar { height:6px; background:var(--surface-2); overflow:hidden; }
+.progress-fill { height:100%; background:var(--primary); transition:width .2s ease; }
 .backfill-truncated { margin-top:6px; font-size:12px; }
-.field-hint { font-size:11px; color:#9A938C; }
-.section-divider { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:#9A938C; border-top:1px solid #DDD9D0; padding-top:14px; margin-top:2px; }
+.field-hint { font-size:11px; color:var(--text-3); }
+.section-divider { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--text-3); border-top:1px solid var(--border); padding-top:14px; margin-top:2px; }
 
-.qr-box { display:flex; flex-direction:column; align-items:center; gap:8px; padding:14px; background:#F7F6F2; border:1px solid #DDD9D0; }
+.qr-box { display:flex; flex-direction:column; align-items:center; gap:8px; padding:14px; background:var(--surface-2); border:1px solid var(--border); }
 .qr-image { width:180px; height:180px; }
 .token-list { display:flex; flex-direction:column; gap:8px; }
-.token-row { display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border:1px solid #DDD9D0; }
+.token-row { display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border:1px solid var(--border); }
 .token-label { font-size:13px; font-weight:600; }
-.token-meta { font-size:11px; color:#9A938C; margin-top:2px; }
+.token-meta { font-size:11px; color:var(--text-3); margin-top:2px; }
 </style>

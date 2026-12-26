@@ -25,6 +25,8 @@
       "allAccounts": "All accounts",
       "category": "Category",
       "allCategories": "All categories",
+      "project": "Project",
+      "allProjects": "All projects",
       "person": "Person",
       "allPersons": "All",
       "destination": "Destination",
@@ -46,6 +48,7 @@
     },
     "dimensions": {
       "category": "Category",
+      "project": "Project",
       "account": "Account",
       "person": "Person",
       "destination": "Destination",

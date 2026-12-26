@@ -1,11 +1,12 @@
 import json
+import re
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from .. import access, db
+from .. import access, analysis_rules, db
 from ..db import execute, fetchall, fetchone
 from ..util import ensure_int
 
@@ -200,99 +201,161 @@ def report_pivot(request: Request):
     return {'months': month_list, 'rows': result_rows}
 
 
+def _persons_and_family(pattern: str) -> Dict[str, Any]:
+    """Speso per se' / per la famiglia di ogni persona, riepilogo famiglia e
+    chi deve cosa: le condizioni sono quelle di analysis_rules."""
+    def total(kind: str, person_id: Optional[int] = None) -> float:
+        where, args = analysis_rules.clause(kind, person_id)
+        row = fetchone(f'SELECT COALESCE(SUM(ABS(amount)),0) AS v FROM transactions WHERE date LIKE ? AND {where}', (pattern,) + args)
+        return round(row['v'], 2)
+
+    persons = [
+        {**p, 'ownSpent': total('own', p['id']), 'familySpent': total('family_person', p['id'])}
+        for p in fetchall('SELECT id, name, color FROM persons ORDER BY id')
+    ]
+    family = {'income': total('family_in'), 'expenses': total('family_out')} if persons else {'income': 0.0, 'expenses': 0.0}
+    # Con due persone e famiglia divisa a meta', chi ha speso meno deve
+    # all'altro meta' della differenza.
+    debt = None
+    if len(persons) == 2:
+        debtor, creditor = sorted(persons, key=lambda p: p['familySpent'])
+        diff = creditor['familySpent'] - debtor['familySpent']
+        if diff > 0.01:
+            debt = {'debtor': debtor['name'], 'creditor': creditor['name'], 'amount': round(diff / 2, 2)}
+    return {'persons': persons, 'family': family, 'debt': debt}
+
+
+def _visible_persons(request: Request, data: Dict[str, Any]) -> Dict[str, Any]:
+    """Il debito usa i totali di tutti, ma il dettaglio di un'altra persona non
+    deve essere visibile: si espone solo la card di quella corrente."""
+    current = access.get_current_person(request)
+    if current:
+        data['persons'] = [p for p in data['persons'] if p['id'] == current['id']]
+    return data
+
+
 @router.get('/api/reports/balance')
 def report_balance(request: Request):
     month = request.query_params.get('month') or datetime.utcnow().strftime('%Y-%m')
     period = request.query_params.get('period') or 'month'
     pattern = '%' if period == 'all' else f'{month}%'
-    persons = fetchall('SELECT id, name, color FROM persons ORDER BY id')
-    if not persons:
-        return {'month': month, 'period': period, 'persons': [], 'debt': None}
-    tx_rows = fetchall(
-        'SELECT t.paid_by_person_id, t.split_person_id, t.amount, t.destination, t.split_ratio, '
-        'c.type AS cat_type, a.ownership '
-        'FROM transactions t LEFT JOIN categories c ON c.id = t.category_id LEFT JOIN accounts a ON a.id = t.account_id '
-        'WHERE t.date LIKE ? AND t.is_confirmed=1',
-        (pattern,),
+    return {'month': month, 'period': period, **_visible_persons(request, _persons_and_family(pattern))}
+
+
+@router.get('/api/reports/analysis')
+def report_analysis(request: Request):
+    """Tutti i dati della pagina Analisi con un solo filtro. 'period' e' un
+    mese (YYYY-MM), un anno (YYYY) oppure 'all'."""
+    params = request.query_params
+    period = params.get('period') or datetime.utcnow().strftime('%Y-%m')
+    if not re.fullmatch(r'\d{4}(-(0[1-9]|1[0-2]))?|all', period):
+        raise HTTPException(status_code=400, detail='Periodo non valido')
+    pattern = '%' if period == 'all' else f'{period}%'
+
+    vis, vis_args = access.transaction_visibility(access.get_current_person(request), alias='t')
+    extra, extra_args = [vis], list(vis_args)
+    if account_id := ensure_int(params.get('accountId')):
+        extra.append('t.account_id = ?')
+        extra_args.append(account_id)
+    if person_id := ensure_int(params.get('personId')):
+        extra.append('t.paid_by_person_id = ?')
+        extra_args.append(person_id)
+
+    def where(kind: str) -> str:
+        return analysis_rules.clause(kind, prefix='t')[0] + ' AND ' + ' AND '.join(extra)
+
+    def totals(like: str) -> Dict[str, float]:
+        out = {}
+        for key, kind in (('income', 'income'), ('expenses', 'expense')):
+            row = fetchone(
+                f'SELECT COALESCE(SUM(ABS(t.amount)),0) AS v FROM transactions t WHERE t.date LIKE ? AND {where(kind)}',
+                (like, *extra_args),
+            )
+            out[key] = round(row['v'], 2)
+        return out
+
+    previous = last_year = None
+    if len(period) == 7:
+        year, month = int(period[:4]), int(period[5:])
+        previous = totals((datetime(year, month, 1) - timedelta(days=1)).strftime('%Y-%m') + '%')
+        last_year = totals(f'{year - 1}-{period[5:]}%')
+    elif len(period) == 4:
+        previous = totals(f'{int(period) - 1}%')
+
+    budget = {7: 'c.budget_monthly', 4: 'c.budget_annual'}.get(len(period), 'NULL')
+    by_category = fetchall(
+        f'SELECT c.id, c.name, c.icon, c.color, {budget} AS budget, SUM(ABS(t.amount)) AS total '
+        'FROM transactions t LEFT JOIN categories c ON c.id = t.category_id '
+        f"WHERE t.date LIKE ? AND {where('expense')} GROUP BY c.id ORDER BY total DESC",
+        (pattern, *extra_args),
     )
-    stats = {p['id']: {'id': p['id'], 'name': p['name'], 'color': p['color'], 'contributed': 0.0, 'personalSpent': 0.0, 'familySpent': 0.0} for p in persons}
-    num_persons = max(len(persons), 2)
-    for tx in tx_rows:
-        pid = tx['paid_by_person_id']
-        amount = tx['amount'] or 0
-        dest = tx['destination']
-        cat_type = tx['cat_type']
-        ownership = tx['ownership']
-        if amount > 0:
-            # Un trasferimento 'transfer' in entrata su un conto condiviso,
-            # attribuito a una persona (paid_by_person_id valorizzato a mano
-            # in Transazioni), e' un versamento al fondo comune: va accreditato
-            # come contributo esattamente come un'entrata normale. Va escluso
-            # dai report di spesa/entrata (vedi _NON_SPEND_TYPES_SQL) ma NON da
-            # qui, altrimenti chi versa nel conto comune non risulta mai
-            # aver contribuito.
-            if ownership == 'shared' and pid and pid in stats:
-                stats[pid]['contributed'] += amount
-        else:
-            # Il lato in uscita di un trasferimento (es. addebito riepilogativo
-            # carta di credito verso il conto di appoggio, o il prelievo dal
-            # conto personale che alimenta il versamento sopra) non e' mai una
-            # spesa: la spesa vera e' gia' contata altrove (sulla carta, o non
-            # e' affatto una spesa se e' solo redistribuzione di soldi propri).
-            if cat_type == 'transfer':
-                continue
-            abs_amount = abs(amount)
-            if dest == 'personal':
-                # Una spesa personale pesa sul bilancio comune solo se pagata
-                # con soldi del conto condiviso (ha eroso il fondo comune).
-                # Se pagata da un conto personale, sono soldi gia' suoi: non
-                # deve incidere su quanto deve/e' dovuto tra le persone.
-                if ownership == 'shared' and pid and pid in stats:
-                    stats[pid]['personalSpent'] += abs_amount
-            elif dest == 'split' and tx['split_person_id'] and tx['split_person_id'] in stats:
-                # Spesa divisa solo tra chi ha pagato e la persona indicata,
-                # secondo split_ratio (quota di chi ha pagato), non tra tutti.
-                # Chi ha pagato ha anticipato l'intera cifra: va accreditato per
-                # il totale (come un versamento), non solo per la propria quota,
-                # altrimenti risulterebbe lui il debitore invece del creditore.
-                ratio = tx['split_ratio'] if tx['split_ratio'] is not None else 0.5
-                other_pid = tx['split_person_id']
-                if pid and pid in stats:
-                    stats[pid]['contributed'] += abs_amount
-                    stats[pid]['familySpent'] += abs_amount * ratio
-                stats[other_pid]['familySpent'] += abs_amount * (1 - ratio)
-            else:
-                share = abs_amount / num_persons
-                for p in persons:
-                    stats[p['id']]['familySpent'] += share
-    result = []
-    for s in stats.values():
-        net = s['contributed'] - s['personalSpent'] - s['familySpent']
-        result.append({
-            **s,
-            'contributed': round(s['contributed'], 2),
-            'personalSpent': round(s['personalSpent'], 2),
-            'familySpent': round(s['familySpent'], 2),
-            'net': round(net, 2),
-        })
-    debt = None
-    if len(result) == 2:
-        a, b = result[0], result[1]
-        diff = round((a['net'] - b['net']), 2)
-        if abs(diff) > 0.01:
-            debtor, creditor = (a, b) if diff < 0 else (b, a)
-            debt = {'debtor': debtor['name'], 'creditor': creditor['name'], 'amount': round(abs(diff) / 2, 2)}
-    # Il calcolo del debito sopra usa il dettaglio (contributed/personalSpent/
-    # familySpent) di TUTTE le persone - e' necessario per essere corretto (le
-    # spese personali pagate dal conto comune incidono sul fondo comune anche
-    # se non sono "tue"). Ma quel dettaglio riga per riga di un'altra persona
-    # e' esattamente cio' che non deve essere visibile (bug reale segnalato
-    # dall'utente): nella risposta esponiamo solo la card della persona
-    # corrente, il banner "chi deve cosa" (gia' senza dettagli) resta invariato
-    # per tutti.
-    current_person = access.get_current_person(request)
-    visible_persons = [p for p in result if p['id'] == current_person['id']] if current_person else result
-    return {'month': month, 'period': period, 'persons': visible_persons, 'debt': debt}
+    by_merchant = fetchall(
+        'SELECT t.merchant_name AS name, COUNT(*) AS count, SUM(ABS(t.amount)) AS total FROM transactions t '
+        f"WHERE t.date LIKE ? AND t.merchant_name IS NOT NULL AND {where('expense')} "
+        'GROUP BY t.merchant_name ORDER BY total DESC LIMIT 15',
+        (pattern, *extra_args),
+    )
+    # Andamento: i 12 mesi che finiscono con il periodo scelto.
+    end = period if len(period) == 7 else f'{period}-12' if len(period) == 4 else '9999-12'
+    trend = fetchall(
+        "SELECT substr(t.date,1,7) AS month, "
+        f"SUM(CASE WHEN {where('expense')} AND t.destination = 'family' THEN ABS(t.amount) ELSE 0 END) AS family, "
+        f"SUM(CASE WHEN {where('expense')} AND COALESCE(t.destination,'') != 'family' THEN ABS(t.amount) ELSE 0 END) AS personal, "
+        f"SUM(CASE WHEN {where('income')} THEN t.amount ELSE 0 END) AS income "
+        'FROM transactions t WHERE substr(t.date,1,7) <= ? '
+        'GROUP BY month HAVING family + personal + income > 0 ORDER BY month DESC LIMIT 12',
+        (*extra_args, *extra_args, *extra_args, end),
+    )
+    return {
+        'period': period,
+        'totals': totals(pattern),
+        'previous': previous,
+        'lastYear': last_year,
+        'byCategory': by_category,
+        'byMerchant': by_merchant,
+        'trend': list(reversed(trend)),
+        **_visible_persons(request, _persons_and_family(pattern)),
+    }
+
+
+@router.get('/api/reports/compare')
+def report_compare(request: Request):
+    """Confronto fra due periodi qualsiasi, ciascuno da un mese a un mese
+    compresi: aFrom/aTo e bFrom/bTo in formato YYYY-MM."""
+    params = request.query_params
+    ranges = {side: (params.get(f'{side}From') or '', params.get(f'{side}To') or '') for side in ('a', 'b')}
+    for start, end in ranges.values():
+        if not all(re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', m) for m in (start, end)) or start > end:
+            raise HTTPException(status_code=400, detail='Periodo non valido')
+
+    vis, vis_args = access.transaction_visibility(access.get_current_person(request), alias='t')
+    extra, extra_args = [vis], list(vis_args)
+    if account_id := ensure_int(params.get('accountId')):
+        extra.append('t.account_id = ?')
+        extra_args.append(account_id)
+    if person_id := ensure_int(params.get('personId')):
+        extra.append('t.paid_by_person_id = ?')
+        extra_args.append(person_id)
+
+    def side(start: str, end: str) -> Dict[str, Any]:
+        def select(columns: str, kind: str, group: str = '') -> List[Dict[str, Any]]:
+            condition = analysis_rules.clause(kind, prefix='t')[0] + ' AND ' + ' AND '.join(extra)
+            return fetchall(
+                f'SELECT {columns} FROM transactions t LEFT JOIN categories c ON c.id = t.category_id '
+                f'WHERE substr(t.date,1,7) BETWEEN ? AND ? AND {condition} {group}',
+                (start, end, *extra_args),
+            )
+
+        total = 'COALESCE(SUM(ABS(t.amount)),0) AS total'
+        return {
+            'from': start,
+            'to': end,
+            'income': round(select(total, 'income')[0]['total'], 2),
+            'expenses': round(select(total, 'expense')[0]['total'], 2),
+            'byCategory': select(f'c.id, c.name, c.icon, {total}', 'expense', 'GROUP BY c.id'),
+        }
+
+    return {name: side(*months) for name, months in ranges.items()}
 
 
 @router.get('/api/reports/subscriptions')
@@ -323,6 +386,10 @@ _REPORT_DIMENSIONS = {
     'category': {
         'select': "COALESCE(categories.name, 'Senza categoria')",
         'join': 'LEFT JOIN categories ON categories.id = transactions.category_id',
+    },
+    'project': {
+        'select': "COALESCE(projects.name, 'Nessun progetto')",
+        'join': 'LEFT JOIN projects ON projects.id = transactions.project_id',
     },
     'account': {
         'select': 'accounts.name',
@@ -394,6 +461,9 @@ def _run_report_query(payload: Dict[str, Any], request: Request) -> List[Dict[st
     if category_id := ensure_int(filters_in.get('categoryId')):
         where.append('transactions.category_id = ?')
         args.append(category_id)
+    if project_id := ensure_int(filters_in.get('projectId')):
+        where.append('transactions.project_id = ?')
+        args.append(project_id)
     if person_id := ensure_int(filters_in.get('personId')):
         where.append('transactions.paid_by_person_id = ?')
         args.append(person_id)

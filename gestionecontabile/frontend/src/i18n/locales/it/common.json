@@ -22,6 +22,7 @@
     "amount": "Importo",
     "description": "Descrizione",
     "category": "Categoria",
+    "project": "Progetto",
     "noResults": "Nessun risultato",
     "error": "Si è verificato un errore",
     "requiredField": "Campo obbligatorio"

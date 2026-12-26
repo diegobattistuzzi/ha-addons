@@ -22,6 +22,7 @@
     "amount": "Amount",
     "description": "Description",
     "category": "Category",
+    "project": "Project",
     "noResults": "No results",
     "error": "An error occurred",
     "requiredField": "Required field"

@@ -1,0 +1,50 @@
+/* Tema comune dell'app. Il prefisso #app serve a prevalere sugli stili
+   "scoped" delle singole pagine, che ridefiniscono le stesse classi. */
+#app { color:var(--text); }
+#app .topbar { background:color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter:blur(10px); border-bottom:0; height:auto; min-height:68px; padding:12px 28px; gap:12px; flex-wrap:wrap; }
+#app .topbar-title { font-size:22px; font-weight:700; letter-spacing:-.02em; }
+#app .topbar-actions { flex-wrap:wrap; }
+#app .content { padding:8px 28px 32px; }
+
+#app :is(.card, .tx-list, .account-card, .modal) { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); }
+#app .tx-list { overflow:auto; }
+#app .card-label { text-transform:none; letter-spacing:0; font-size:13px; font-weight:500; color:var(--text-2); }
+#app .card-title { font-size:15px; }
+#app .card-value { font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; }
+
+#app .btn { justify-content:center; min-height:38px; padding:7px 16px; border-radius:999px; border:1px solid var(--border); font-weight:600; transition:filter .12s, background .12s; }
+#app .btn:not(.btn-primary, .btn-teal, .btn-danger) { background:var(--surface); color:var(--text); }
+#app .btn:hover:not(:disabled) { filter:brightness(.95); }
+#app .btn-primary { background:var(--primary); border-color:var(--primary); color:#fff; }
+#app .btn-teal { background:var(--teal); border-color:var(--teal); color:#fff; }
+#app .btn-danger { background:var(--coral); border-color:var(--coral); color:#fff; }
+#app .btn-sm { min-height:30px; padding:4px 12px; }
+#app .btn-icon { width:32px; height:32px; border-radius:50%; color:var(--text); }
+#app .btn-icon-mini { border-radius:6px; }
+
+#app :is(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file]), select, textarea) { min-height:38px; border:1px solid var(--border); border-radius:10px; background-color:var(--surface); color:var(--text); }
+#app :is(input, select, textarea):focus-visible { outline:2px solid var(--primary); outline-offset:1px; }
+#app :is(input[type=checkbox], input[type=radio]) { accent-color:var(--primary); }
+
+#app .chip { border-radius:999px; padding:3px 10px; font-weight:500; }
+#app .tx-icon { width:34px; height:34px; border-radius:50%; }
+#app .tx-header { text-transform:none; letter-spacing:0; font-size:12px; font-weight:600; position:sticky; top:0; }
+#app :is(.ai-banner, .reimb-banner, .bulk-bar, .info-box, .banner, .note, .upload-zone, .photo-drop, .format-card) { border-radius:12px; }
+#app :is(.bar-track, .bar-fill, .dest-bar-track) { border-radius:999px; }
+#app table { color:var(--text); }
+
+#app .modal-backdrop { backdrop-filter:blur(3px); }
+#app .modal { overflow:hidden; }
+#app .modal-header { font-size:17px; }
+
+@media (max-width: 900px) {
+  #app :is(.tx-header, .tx-row) { min-width:900px; }
+  #app .grid-4 { grid-template-columns:repeat(2,1fr); }
+  #app .grid-2-1 { grid-template-columns:1fr; }
+}
+@media (max-width: 700px) {
+  #app .topbar { padding:12px 14px; }
+  #app .content { padding:8px 14px 24px; }
+  #app :is(.form-row, .grid-4) { grid-template-columns:1fr; }
+  #app .account-card { flex-direction:column; align-items:stretch; }
+}
