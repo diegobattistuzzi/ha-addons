@@ -1,5 +1,7 @@
+import calendar
 import json
-from typing import Any, Dict, Optional
+from datetime import date
+from typing import Any, Dict, Optional, Tuple
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -55,12 +57,64 @@ def _compute_account_balances() -> Dict[int, float]:
     }
 
 
+def _day(value: Any) -> Optional[int]:
+    day = ensure_int(value)
+    return day if day and 1 <= day <= 31 else None
+
+
+def _months(value: Any) -> Optional[int]:
+    months = ensure_int(value)
+    return months if months is not None and 0 <= months <= 6 else None
+
+
+def _month_day(year: int, month: int, day: int) -> date:
+    """Il giorno richiesto, limitato alla fine del mese (31 = ultimo giorno).
+    'month' puo' uscire da 1..12: si riporta sull'anno."""
+    year, month = year + (month - 1) // 12, (month - 1) % 12 + 1
+    return date(year, month, min(day, calendar.monthrange(year, month)[1]))
+
+
+def _card_cycle(account: Dict[str, Any], today: date) -> Optional[Tuple[str, str]]:
+    """Per una carta con giorno di chiusura e di addebito: (data dell'ultima
+    chiusura gia' addebitata, data del prossimo addebito)."""
+    statement_day, debit_day = account.get('statement_day'), account.get('debit_day')
+    if account.get('type') != 'credit_card' or not statement_day or not debit_day:
+        return None
+    # Mesi tra chiusura e addebito (le carte aziendali anche 2). Se non
+    # indicati: stesso mese se il giorno di addebito viene dopo, altrimenti il
+    # successivo, che e' anche il minimo quando il giorno viene prima.
+    lag = account.get('debit_months')
+    if lag is None or (lag == 0 and debit_day <= statement_day):
+        lag = 0 if debit_day > statement_day else 1
+    for back in range(0, 15):
+        close = _month_day(today.year, today.month - back, statement_day)
+        debit = _month_day(today.year, today.month - back + lag, debit_day)
+        if close <= today and debit <= today:
+            upcoming = _month_day(today.year, today.month - back + 1 + lag, debit_day)
+            return close.isoformat(), upcoming.isoformat()
+    return None
+
+
+def _card_due(account: Dict[str, Any], since: str) -> float:
+    """Spese e storni non ancora addebitati: esclusi i trasferimenti (il
+    pagamento del saldo) e i saldi iniziali."""
+    row = fetchone(
+        'SELECT COALESCE(SUM(t.amount),0) AS total FROM transactions t LEFT JOIN categories c ON c.id = t.category_id '
+        "WHERE t.account_id = ? AND t.date > ? AND (c.type IS NULL OR c.type NOT IN ('transfer', 'opening_balance'))",
+        (account['id'], since),
+    )
+    return row['total']
+
+
 def _with_computed_balance(row: Optional[Dict[str, Any]], balances: Optional[Dict[int, float]] = None) -> Optional[Dict[str, Any]]:
     if row is None:
         return None
     if balances is None:
         balances = _compute_account_balances()
     row['balance'] = round(balances.get(row['id'], 0.0), 2)
+    if cycle := _card_cycle(row, date.today()):
+        row['balance'] = round(_card_due(row, cycle[0]), 2)
+        row['next_debit_date'] = cycle[1]
     return row
 
 
@@ -104,6 +158,9 @@ def account_running_balances(account_id: int, request: Request):
         )
     cp_date = checkpoint['cp_date'] if checkpoint else '0000-00-00'
     running = checkpoint['cp_amount'] if checkpoint else 0.0
+    if account and (cycle := _card_cycle(account, date.today())):
+        # Carta a saldo: il progressivo riparte dall'ultima chiusura addebitata.
+        cp_date, running = cycle[0], 0.0
     if cat_id is not None:
         rows = fetchall(
             'SELECT id, amount FROM transactions '
@@ -128,7 +185,7 @@ def create_account(payload: Dict[str, Any]):
     if not payload.get('name', '').strip():
         raise HTTPException(status_code=400, detail='Nome obbligatorio')
     cursor = db.conn.execute(
-        'INSERT INTO accounts (name, bank, type, ownership, owner_id, co_owners, iban, color, balance, settlement_account_id, card_number, amount_sign_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO accounts (name, bank, type, ownership, owner_id, co_owners, iban, color, balance, settlement_account_id, card_number, amount_sign_mode, statement_day, debit_day, debit_months) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         (
             payload['name'].strip(),
             payload.get('bank', 'other'),
@@ -142,6 +199,9 @@ def create_account(payload: Dict[str, Any]):
             ensure_int(payload.get('settlementAccountId')),
             payload.get('cardNumber'),
             payload.get('amountSignMode', 'auto'),
+            _day(payload.get('statementDay')),
+            _day(payload.get('debitDay')),
+            _months(payload.get('debitMonths')),
         ),
     )
     db.conn.commit()
@@ -157,7 +217,7 @@ def update_account(account_id: int, payload: Dict[str, Any]):
     if payload.get('name') is not None and not payload['name'].strip():
         raise HTTPException(status_code=400, detail='Nome obbligatorio')
     execute(
-        'UPDATE accounts SET name = ?, bank = ?, type = ?, ownership = ?, owner_id = ?, co_owners = ?, iban = ?, color = ?, balance = ?, is_active = ?, settlement_account_id = ?, card_number = ?, amount_sign_mode = ? WHERE id = ?',
+        'UPDATE accounts SET name = ?, bank = ?, type = ?, ownership = ?, owner_id = ?, co_owners = ?, iban = ?, color = ?, balance = ?, is_active = ?, settlement_account_id = ?, card_number = ?, amount_sign_mode = ?, statement_day = ?, debit_day = ?, debit_months = ? WHERE id = ?',
         (
             payload.get('name', account['name']).strip(),
             payload.get('bank', account['bank']),
@@ -172,6 +232,9 @@ def update_account(account_id: int, payload: Dict[str, Any]):
             ensure_int(payload['settlementAccountId']) if 'settlementAccountId' in payload else account['settlement_account_id'],
             payload.get('cardNumber', account['card_number']),
             payload.get('amountSignMode', account['amount_sign_mode']),
+            _day(payload['statementDay']) if 'statementDay' in payload else account['statement_day'],
+            _day(payload['debitDay']) if 'debitDay' in payload else account['debit_day'],
+            _months(payload['debitMonths']) if 'debitMonths' in payload else account['debit_months'],
             account_id,
         ),
     )

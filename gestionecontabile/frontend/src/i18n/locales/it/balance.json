@@ -17,11 +17,12 @@
     "stats": {
       "ownSpent": "Speso per sé",
       "familySpent": "Speso per la famiglia",
+      "fromShared": "Spese personali dal comune",
       "total": "Totale speso"
     },
     "note": {
       "title": "Come funziona:",
-      "body": "Per ogni persona contano le uscite dai suoi conti personali: quelle con destinazione Famiglia, trasferimenti compresi, sono spese per la famiglia; le altre sono per sé. I trasferimenti non marcati Famiglia non sono spese. Nel riepilogo Famiglia i trasferimenti sono sempre esclusi. Il debito è metà della differenza tra quanto ciascuno ha speso per la famiglia."
+      "body": "Per ogni persona contano le uscite dai suoi conti personali: quelle con destinazione Famiglia, trasferimenti compresi, sono spese per la famiglia; le altre sono per sé. I trasferimenti non marcati Famiglia non sono spese. Nel riepilogo Famiglia i trasferimenti sono sempre esclusi. Le spese personali pagate da un conto comune (destinazione Personale, con Pagato da) si sottraggono da quanto la persona ha speso per la famiglia. Il debito è metà della differenza tra i due importi così ottenuti."
     },
     "errors": {
       "loadFailed": "Errore caricamento"

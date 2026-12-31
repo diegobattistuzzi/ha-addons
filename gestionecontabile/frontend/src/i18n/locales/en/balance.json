@@ -17,11 +17,12 @@
     "stats": {
       "ownSpent": "Spent on self",
       "familySpent": "Spent on family",
+      "fromShared": "Personal spending from shared",
       "total": "Total spent"
     },
     "note": {
       "title": "How it works:",
-      "body": "For each person, only outgoing transactions from their personal accounts count: those marked Family, transfers included, are family spending; the rest is spending on self. Transfers not marked Family are not expenses. The Family summary always excludes transfers. The debt is half the difference between what each person spent on the family."
+      "body": "For each person, only outgoing transactions from their personal accounts count: those marked Family, transfers included, are family spending; the rest is spending on self. Transfers not marked Family are not expenses. The Family summary always excludes transfers. Personal expenses paid from a shared account (destination Personal, with Paid by) are subtracted from that person's family spending. The debt is half the difference between the two resulting amounts."
     },
     "errors": {
       "loadFailed": "Loading error"

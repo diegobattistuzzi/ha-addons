@@ -314,6 +314,20 @@ def run_migrations():
     except sqlite3.OperationalError:
         pass
 
+    # Rimborsi: quando e' stata inviata la richiesta e quale accredito li ha
+    # chiusi. Per le carte: giorno di chiusura estratto e giorno di addebito.
+    for statement in (
+        'ALTER TABLE transactions ADD COLUMN reimbursement_requested_at TEXT',
+        'ALTER TABLE transactions ADD COLUMN reimbursed_by_id INTEGER',
+        'ALTER TABLE accounts ADD COLUMN statement_day INTEGER',
+        'ALTER TABLE accounts ADD COLUMN debit_day INTEGER',
+        'ALTER TABLE accounts ADD COLUMN debit_months INTEGER',
+    ):
+        try:
+            _execute(statement)
+        except sqlite3.OperationalError:
+            pass
+
     # Collega la transazione al documento (estratto conto) da cui e' stata
     # importata: un documento genera molte transazioni (relazione 1-a-N), quindi
     # la FK sta sulla transazione, non sul documento.

@@ -10,18 +10,6 @@
       "findDuplicates": "🔎 Find duplicates",
       "export": "↓ Export"
     },
-    "duplicates": {
-      "title": "Possible duplicate transactions",
-      "empty": "No possible duplicates found.",
-      "similarity": "≈{pct}% similar",
-      "deleteThis": "Delete this one",
-      "selected": "✓ Selected",
-      "notDuplicate": "Not a duplicate",
-      "loadError": "Error while searching for duplicates",
-      "confirm": "Confirm ({count})",
-      "confirmApply": "Apply the choices for {count} duplicate pairs?",
-      "applyError": "Error while applying the choices"
-    },
     "aiQuickAdd": {
       "placeholder": "✨ E.g.: €23 pizza last night with amex",
       "analyze": "Analyze"
@@ -44,12 +32,13 @@
       "personalAll": "Personal (all)",
       "personalOf": "Personal - {name}",
       "reimbAll": "Reimbursement: all",
-      "reimbPending": "To be reimbursed",
+      "reimbPending": "To request",
       "reimbReimbursed": "Already reimbursed",
       "statusAll": "Status: all",
       "statusPending": "To confirm",
       "statusConfirmed": "Confirmed",
-      "filterBtn": "Filter"
+      "filterBtn": "Filter",
+      "reimbRequested": "Requested"
     },
     "pagination": {
       "perPage": "Rows per page:",
@@ -197,6 +186,15 @@
       "httpError": "HTTP Error {status}",
       "transferCategoryNotFound": "\"Transfers\" category not found",
       "transferFailed": "Error"
+    },
+    "reimb": {
+      "selected": "{count} reimbursable · {amount}",
+      "request": "Request sent",
+      "export": "CSV list",
+      "noIncome": "No linked payment",
+      "done": "Mark reimbursed",
+      "reopen": "Back to be requested",
+      "waiting": "requested, waiting for payment"
     }
   }
 }

@@ -16,7 +16,8 @@ SHEET_SPECS = {
     ],
     'accounts': [
         'id', 'name', 'bank', 'type', 'ownership', 'owner_id', 'co_owners', 'iban', 'color',
-        'balance', 'is_active', 'settlement_account_id',
+        'balance', 'is_active', 'settlement_account_id', 'statement_day', 'debit_day',
+        'debit_months',
     ],
     'budgets': ['id', 'category_id', 'year_month', 'amount'],
     'transactions': [
@@ -24,14 +25,16 @@ SHEET_SPECS = {
         'category_id', 'account_id', 'destination', 'paid_by_person_id', 'split_person_id', 'split_ratio',
         'space_name', 'is_cash', 'ai_category_id', 'ai_confidence', 'is_confirmed', 'import_hash',
         'import_source', 'import_batch_id', 'reimbursement_of', 'notes', 'merchant_enriched',
-        'is_reimbursable', 'reimbursed_at', 'document_id',
+        'is_reimbursable', 'reimbursed_at', 'document_id', 'reimbursement_amount', 'reimbursement_requested_at',
+        'reimbursed_by_id',
     ],
     'import_rules': [
         'id', 'pattern', 'is_regex', 'sign', 'category_id', 'destination', 'paid_by_person_id',
         'split_person_id', 'split_ratio', 'priority', 'is_active',
     ],
+    'pages': ['id', 'owner_person_id', 'name', 'shared', 'config_json'],
 }
-IMPORT_ORDER = ['persons', 'categories', 'accounts', 'budgets', 'transactions', 'import_rules']
+IMPORT_ORDER = ['persons', 'categories', 'accounts', 'budgets', 'transactions', 'import_rules', 'pages']
 
 
 def _fetchall(query: str) -> List[Dict[str, Any]]:

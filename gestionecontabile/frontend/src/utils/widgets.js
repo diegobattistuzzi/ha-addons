@@ -2,7 +2,7 @@ import { api } from '../api.js'
 
 export const WIDGET_TYPES = ['kpis', 'categories', 'trend', 'compare', 'people', 'merchants', 'subscriptions', 'pending', 'balances', 'report']
 // Periodi relativi: la pagina resta attuale senza doverla ritoccare ogni mese.
-export const PERIODS = ['month', 'prevMonth', 'year', 'prevYear', 'all', 'custom']
+export const PERIODS = ['month', 'prevMonth', 'year', 'prevYear', 'all', 'custom', 'range']
 
 export const fmt = v => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(v || 0)
 
@@ -25,16 +25,29 @@ export function filtersOf(page, widget) {
     prevYear: String(Number(now.slice(0, 4)) - 1),
     all: 'all',
     custom: source.month || now,
+    // Finche' manca un estremo vale il mese corrente.
+    range: source.from && source.to && source.from <= source.to ? `${source.from}..${source.to}` : now,
   }[kind]
   const query = {}
   const accountId = widget.accountId || page.accountId
   const personId = widget.personId || page.personId
   if (accountId) query.accountId = accountId
   if (personId) query.personId = personId
+  const destination = widget.destination || page.destination
+  if (destination) query.destination = destination
   return { period, query }
 }
 
+// Filtri sulle date per l'elenco Transazioni.
+export function dateQuery(period) {
+  if (period === 'all') return {}
+  if (!period.includes('..')) return { month: period }
+  const [dateFrom, dateTo] = period.split('..')
+  return { dateFrom, dateTo }
+}
+
 export function periodLabel(period, all) {
+  if (period.includes('..')) return period.split('..').map(d => new Date(`${d}T00:00:00`).toLocaleDateString('it-IT')).join(' – ')
   if (period === 'all') return all
   if (period.length === 4) return period
   return new Date(`${period}-01T00:00:00`).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' })

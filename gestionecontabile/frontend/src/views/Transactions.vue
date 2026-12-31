@@ -7,9 +7,7 @@
         <div class="topbar-meta">{{ t('transactions.topbar.count', { count: total }) }}</div>
       </div>
       <div class="topbar-actions">
-        <button class="btn btn-sm" @click="openDuplicates" :disabled="duplicatesLoading">
-          {{ duplicatesLoading ? '...' : t('transactions.actions.findDuplicates') }}
-        </button>
+        <RouterLink class="btn btn-sm" to="/duplicati">{{ t('transactions.actions.findDuplicates') }}</RouterLink>
         <button class="btn btn-sm" @click="openManual">{{ t('transactions.actions.manualAdd') }}</button>
         <button class="btn btn-sm" @click="exportCsv">{{ t('transactions.actions.export') }}</button>
         <button class="btn btn-primary btn-sm" @click="showImport = true">{{ t('transactions.actions.importBank') }}</button>
@@ -36,6 +34,10 @@
       </div>
 
       <!-- Banner rimborsi lavoro in attesa -->
+      <div v-if="requestedTotal > 0" class="ai-banner">
+        <span>⏳ <strong>{{ fmt(requestedTotal) }}</strong> {{ t('transactions.reimb.waiting') }}</span>
+        <button class="btn btn-sm" @click="filterReimb = 'requested'; page = 1; load()">{{ t('transactions.reimbBanner.show') }}</button>
+      </div>
       <div v-if="totalPendingReimbursement > 0" class="reimb-banner">
         <span>💶 <strong>{{ fmt(totalPendingReimbursement) }}</strong> {{ t('transactions.reimbBanner.text') }}</span>
         <button class="btn btn-sm" @click="filterReimb = 'pending'; page = 1; load()">{{ t('transactions.reimbBanner.show') }}</button>
@@ -71,6 +73,7 @@
         <select class="input filter-sel" v-model="filterReimb">
           <option value="">{{ t('transactions.filters.reimbAll') }}</option>
           <option value="pending">{{ t('transactions.filters.reimbPending') }}</option>
+          <option value="requested">{{ t('transactions.filters.reimbRequested') }}</option>
           <option value="reimbursed">{{ t('transactions.filters.reimbReimbursed') }}</option>
         </select>
         <select class="input filter-sel" v-model="filterConfirmed">
@@ -80,6 +83,19 @@
         </select>
         <input class="input filter-input" type="month" v-model="filterMonth" />
         <button class="btn btn-sm" @click="page = 1; load()">{{ t('transactions.filters.filterBtn') }}</button>
+      </div>
+
+      <!-- Rimborsi: azioni sulle spese rimborsabili selezionate -->
+      <div v-if="selectedReimb.length" class="bulk-bar">
+        <span class="bulk-count">{{ t('transactions.reimb.selected', { count: selectedReimb.length, amount: fmt(selectedReimbTotal) }) }}</span>
+        <button class="btn btn-sm btn-primary" @click="reimburse('request')" :disabled="bulkApplying">{{ t('transactions.reimb.request') }}</button>
+        <button class="btn btn-sm" @click="exportReimb">↓ {{ t('transactions.reimb.export') }}</button>
+        <select class="input input-sm" v-model="incomeId">
+          <option value="">{{ t('transactions.reimb.noIncome') }}</option>
+          <option v-for="i in incomes" :key="i.id" :value="i.id">{{ i.date }} · {{ i.merchant_name || i.description_raw }} · {{ fmt(i.amount) }}</option>
+        </select>
+        <button class="btn btn-sm btn-teal" @click="reimburse('reimbursed')" :disabled="bulkApplying">{{ t('transactions.reimb.done') }}</button>
+        <button class="btn btn-sm" @click="reimburse('reopen')" :disabled="bulkApplying">{{ t('transactions.reimb.reopen') }}</button>
       </div>
 
       <!-- Barra azioni di gruppo -->
@@ -191,7 +207,7 @@
               @click="inlineDestId = tx.id" :title="t('transactions.row.clickToChangeDest')">{{ destLabel(tx.destination) }}</span>
             <span v-if="tx.is_reimbursable" class="chip" :class="tx.reimbursed_at ? 'chip-reimb-done' : 'chip-reimb'"
               :title="tx.reimbursed_at ? t('transactions.row.reimbursedOn', { date: tx.reimbursed_at }) : t('transactions.row.toReimburse', { amount: fmt(reimbursementAmountOf(tx)) })">
-              {{ tx.reimbursed_at ? t('transactions.row.reimbDoneBadge') : `↩ ${fmt(reimbursementAmountOf(tx))}` }}
+              {{ tx.reimbursed_at ? t('transactions.row.reimbDoneBadge') : `${tx.reimbursement_requested_at ? '⏳' : '↩'} ${fmt(reimbursementAmountOf(tx))}` }}
             </span>
           </div>
           <div class="tx-person">{{ personName(tx.paid_by_person_id) }}</div>
@@ -485,53 +501,6 @@
       </div>
     </div>
 
-    <!-- Modal duplicati -->
-    <div v-if="showDuplicates" class="modal-backdrop" @click.self="showDuplicates=false">
-      <div class="modal modal-import">
-        <div class="modal-header">
-          <span>{{ t('transactions.duplicates.title') }}</span>
-          <button class="btn-icon" @click="showDuplicates=false">✕</button>
-        </div>
-        <div class="modal-body">
-          <div v-if="!duplicatePairs.length" class="empty">{{ t('transactions.duplicates.empty') }}</div>
-          <div v-else class="dup-list">
-            <div v-for="pair in duplicatePairs" :key="`${pair.a.id}-${pair.b.id}`" class="dup-pair">
-              <div class="dup-similarity">{{ t('transactions.duplicates.similarity', { pct: Math.round(pair.similarity * 100) }) }}</div>
-              <div class="dup-cols">
-                <div class="dup-col" :class="{ selected: pair.decision === 'a' }">
-                  <div class="dup-date">{{ pair.a.date }}<span v-if="pair.a.value_date"> ({{ pair.a.value_date }})</span></div>
-                  <div class="dup-desc">{{ pair.a.merchant_name || pair.a.description_raw || '—' }}</div>
-                  <div class="dup-amount num" :class="pair.a.amount < 0 ? 'neg' : 'pos'">{{ fmt(pair.a.amount) }}</div>
-                  <div class="dup-acc">{{ accountName(pair.a.account_id) }}</div>
-                  <button class="btn btn-sm" :class="pair.decision === 'a' ? 'btn-primary' : 'btn-danger'" @click="toggleDecision(pair, 'a')">
-                    {{ pair.decision === 'a' ? t('transactions.duplicates.selected') : t('transactions.duplicates.deleteThis') }}
-                  </button>
-                </div>
-                <div class="dup-col" :class="{ selected: pair.decision === 'b' }">
-                  <div class="dup-date">{{ pair.b.date }}<span v-if="pair.b.value_date"> ({{ pair.b.value_date }})</span></div>
-                  <div class="dup-desc">{{ pair.b.merchant_name || pair.b.description_raw || '—' }}</div>
-                  <div class="dup-amount num" :class="pair.b.amount < 0 ? 'neg' : 'pos'">{{ fmt(pair.b.amount) }}</div>
-                  <div class="dup-acc">{{ accountName(pair.b.account_id) }}</div>
-                  <button class="btn btn-sm" :class="pair.decision === 'b' ? 'btn-primary' : 'btn-danger'" @click="toggleDecision(pair, 'b')">
-                    {{ pair.decision === 'b' ? t('transactions.duplicates.selected') : t('transactions.duplicates.deleteThis') }}
-                  </button>
-                </div>
-              </div>
-              <button class="btn btn-sm dup-dismiss" :class="{ 'btn-primary': pair.decision === 'dismiss' }" @click="toggleDecision(pair, 'dismiss')">
-                {{ pair.decision === 'dismiss' ? t('transactions.duplicates.selected') : t('transactions.duplicates.notDuplicate') }}
-              </button>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button class="btn" @click="showDuplicates=false">{{ t('common.close') }}</button>
-          <button class="btn btn-primary" :disabled="!pendingDuplicateCount || applyingDuplicates" @click="applyDuplicateDecisions">
-            {{ applyingDuplicates ? '...' : t('transactions.duplicates.confirm', { count: pendingDuplicateCount }) }}
-          </button>
-        </div>
-      </div>
-    </div>
-
     <RuleFormModal v-if="showRuleModal"
       :initial-rule="ruleDraft"
       :categories="activeCategories"
@@ -724,7 +693,8 @@ const filtered = computed(() => {
     const [dest, personId] = filterDest.value.split(':')
     list = list.filter(t => t.destination === dest && (!personId || t.paid_by_person_id === Number(personId)))
   }
-  if (filterReimb.value === 'pending')    list = list.filter(t => t.is_reimbursable && !t.reimbursed_at)
+  if (filterReimb.value === 'pending')    list = list.filter(t => t.is_reimbursable && !t.reimbursed_at && !t.reimbursement_requested_at)
+  if (filterReimb.value === 'requested')  list = list.filter(t => t.is_reimbursable && !t.reimbursed_at && t.reimbursement_requested_at)
   if (filterReimb.value === 'reimbursed') list = list.filter(t => t.is_reimbursable && t.reimbursed_at)
   if (filterConfirmed.value === 'pending')   list = list.filter(t => !t.is_confirmed)
   if (filterConfirmed.value === 'confirmed') list = list.filter(t => t.is_confirmed)
@@ -859,7 +829,7 @@ async function load() {
       offset: (page.value - 1) * pageSize.value,
     }).toString()
     const safe = p => p.catch(() => ({ data: [] }))
-    const [txRes, catRes, projRes, accRes, pendRes, perRes, reimbRes] = await Promise.all([
+    const [txRes, catRes, projRes, accRes, pendRes, perRes, reimbRes, requestedRes, incomeRes] = await Promise.all([
       api.get(`api/transactions?${qs}`),
       safe(api.get('api/categories')),
       safe(api.get('api/projects')),
@@ -867,6 +837,8 @@ async function load() {
       safe(api.get('api/transactions/pending-ai')),
       safe(api.get('api/persons')),
       safe(api.get('api/transactions', { params: { reimbursable: 'pending', limit: 5000 } })),
+      safe(api.get('api/transactions', { params: { reimbursable: 'requested', limit: 5000 } })),
+      safe(api.get('api/transactions', { params: { analysis: 'income', limit: 40 } })),
     ])
     transactions.value = Array.isArray(txRes.data) ? txRes.data : []
     total.value         = Number(txRes.headers?.['x-total-count']) || transactions.value.length
@@ -877,6 +849,9 @@ async function load() {
     persons.value       = Array.isArray(perRes.data)  ? perRes.data : []
     pendingReimbursementTotal.value = (Array.isArray(reimbRes.data) ? reimbRes.data : [])
       .reduce((sum, t) => sum + reimbursementAmountOf(t), 0)
+    requestedTotal.value = (Array.isArray(requestedRes.data) ? requestedRes.data : [])
+      .reduce((sum, t) => sum + reimbursementAmountOf(t), 0)
+    incomes.value = Array.isArray(incomeRes.data) ? incomeRes.data : []
   } catch (e) {
     loadError.value = e?.response?.data?.error || e.message || t('transactions.errors.loadFailed')
   } finally {
@@ -889,6 +864,45 @@ async function confirmAll() {
   const ids = pendingAI.value.map(t => t.id)
   await api.post('api/transactions/confirm-bulk', { ids })
   load()
+}
+
+// ── Rimborsi ──────────────────────────────────────────
+const requestedTotal = ref(0)
+const incomes = ref([])
+const incomeId = ref('')
+const selectedReimb = computed(() => transactions.value.filter(t => selectedIds.value.has(t.id) && t.is_reimbursable))
+const selectedReimbTotal = computed(() => selectedReimb.value.reduce((sum, t) => sum + reimbursementAmountOf(t), 0))
+
+async function reimburse(action) {
+  bulkApplying.value = true
+  try {
+    await api.post('api/transactions/reimbursements', {
+      action,
+      ids: selectedReimb.value.map(t => t.id),
+      ...(action === 'reimbursed' && incomeId.value && { incomeId: incomeId.value }),
+    })
+    incomeId.value = ''
+    clearSelection()
+    load()
+  } catch (e) {
+    alert(e?.response?.data?.error || t('transactions.errors.applyBulkFailed'))
+  } finally {
+    bulkApplying.value = false
+  }
+}
+
+// Elenco da allegare alla nota spese (CSV apribile in Excel).
+function exportReimb() {
+  const cell = v => `"${String(v ?? '').replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`
+  const number = v => v.toFixed(2).replace('.', ',')
+  const lines = selectedReimb.value.map(t => [cell(t.date), cell(t.merchant_name || t.description_raw), cell(t.notes), number(reimbursementAmountOf(t))].join(';'))
+  lines.push(['"Totale"', '""', '""', number(selectedReimbTotal.value)].join(';'))
+  const blob = new Blob(['\ufeffData;Descrizione;Note;Importo\r\n' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = `rimborso-${new Date().toISOString().slice(0, 10)}.csv`
+  link.click()
+  URL.revokeObjectURL(link.href)
 }
 
 // ── Selezione multipla / azioni di gruppo ─────────────
@@ -1204,57 +1218,6 @@ async function deleteTx(tx) {
   load()
 }
 
-// ── Duplicati ──────────────────────────────────────────
-const showDuplicates     = ref(false)
-const duplicatesLoading  = ref(false)
-const applyingDuplicates = ref(false)
-const duplicatePairs     = ref([])
-
-const pendingDuplicateCount = computed(() => duplicatePairs.value.filter(p => p.decision).length)
-
-async function openDuplicates() {
-  duplicatesLoading.value = true
-  try {
-    const res = await api.get('api/transactions/duplicates')
-    duplicatePairs.value = (Array.isArray(res.data) ? res.data : []).map(pair => ({ ...pair, decision: null }))
-    showDuplicates.value = true
-  } catch (e) {
-    alert(e?.response?.data?.error || t('transactions.duplicates.loadError'))
-  } finally {
-    duplicatesLoading.value = false
-  }
-}
-
-function toggleDecision(pair, decision) {
-  pair.decision = pair.decision === decision ? null : decision
-}
-
-async function applyDuplicateDecisions() {
-  const pending = duplicatePairs.value.filter(p => p.decision)
-  if (!pending.length) return
-  if (!confirm(t('transactions.duplicates.confirmApply', { count: pending.length }))) return
-  applyingDuplicates.value = true
-  try {
-    for (const pair of pending) {
-      if (pair.decision === 'dismiss') {
-        await api.post('api/transactions/duplicates/dismiss', {
-          transactionIdA: pair.a.id,
-          transactionIdB: pair.b.id,
-        })
-      } else {
-        await api.delete(`api/transactions/${pair[pair.decision].id}`)
-      }
-    }
-    duplicatePairs.value = duplicatePairs.value.filter(p => !p.decision)
-    showDuplicates.value = false
-    load()
-  } catch (e) {
-    alert(e?.response?.data?.error || t('transactions.duplicates.applyError'))
-  } finally {
-    applyingDuplicates.value = false
-  }
-}
-
 // ── Import modal ──────────────────────────────────────
 const importStreamStage = ref('')
 const importStreamCount = ref(0)
@@ -1445,11 +1408,11 @@ onMounted(load)
 .pagination-info { font-size:12px; color:var(--text-2); padding:0 6px; white-space:nowrap; }
 
 .tx-list { background:var(--surface); border:1px solid var(--border); }
-.tx-header { display:grid; grid-template-columns:20px 32px 85px 1fr 130px 90px 70px 90px 100px 56px; padding:10px 16px; background:var(--surface-2); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-3); border-bottom:1px solid var(--border); gap:12px; }
-.tx-header.with-balance { grid-template-columns:20px 32px 85px 1fr 130px 90px 70px 90px 100px 100px 56px; }
+.tx-header { display:grid; grid-template-columns:20px 32px 85px 1fr 130px 90px 70px 90px 100px 140px; padding:10px 16px; background:var(--surface-2); font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-3); border-bottom:1px solid var(--border); gap:12px; }
+.tx-header.with-balance { grid-template-columns:20px 32px 85px 1fr 130px 90px 70px 90px 100px 100px 140px; }
 .tx-person { font-size:11px; color:var(--text-2); font-weight:500; }
-.tx-row    { display:grid; grid-template-columns:20px 32px 85px 1fr 130px 90px 70px 90px 100px 56px; padding:11px 16px; border-bottom:1px solid var(--border); gap:12px; align-items:center; }
-.tx-row.with-balance { grid-template-columns:20px 32px 85px 1fr 130px 90px 70px 90px 100px 100px 56px; }
+.tx-row    { display:grid; grid-template-columns:20px 32px 85px 1fr 130px 90px 70px 90px 100px 140px; padding:11px 16px; border-bottom:1px solid var(--border); gap:12px; align-items:center; }
+.tx-row.with-balance { grid-template-columns:20px 32px 85px 1fr 130px 90px 70px 90px 100px 100px 140px; }
 .tx-balance { font-size:12px; font-variant-numeric:tabular-nums; color:var(--text-2); text-align:right; }
 .tx-date   { font-size:12px; color:var(--text-2); font-variant-numeric:tabular-nums; }
 .tx-value-date { color:var(--text-3); font-size:11px; }
@@ -1548,20 +1511,6 @@ onMounted(load)
 .preview-amount.neg { color:var(--coral); }
 .preview-amount.pos { color:var(--teal); }
 
-.dup-list { display:flex; flex-direction:column; gap:14px; }
-.dup-pair { border:1px solid var(--border); padding:12px; }
-.dup-similarity { font-size:11px; color:var(--text-3); text-transform:uppercase; letter-spacing:.04em; margin-bottom:8px; }
-.dup-cols { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-.dup-col { display:flex; flex-direction:column; gap:4px; padding:8px; background:var(--surface-2); border:2px solid transparent; }
-.dup-col.selected { border-color:var(--coral); background:var(--coral-soft); }
-.dup-date { font-size:11px; color:var(--text-3); font-variant-numeric:tabular-nums; }
-.dup-desc { font-size:13px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.dup-amount { font-size:13px; }
-.dup-amount.neg { color:var(--coral); }
-.dup-amount.pos { color:var(--teal); }
-.dup-acc { font-size:11px; color:var(--text-3); }
-.dup-col .btn { margin-top:6px; align-self:flex-start; }
-.dup-dismiss { margin-top:10px; width:100%; justify-content:center; }
 .info-box { padding:10px 14px; background:var(--primary-soft); border:1px solid var(--primary); font-size:12px; color:var(--primary); line-height:1.6; }
 .warning-box { margin-top:12px; padding:10px 14px; background:var(--coral-soft); border:1px solid var(--coral); font-size:12px; color:var(--coral); line-height:1.6; }
 

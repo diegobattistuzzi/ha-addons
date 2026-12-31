@@ -12,7 +12,25 @@
       <div v-if="loading" class="empty">{{ t('documents.loading') }}</div>
       <div v-else-if="error" class="empty error-msg">{{ error }}</div>
 
-      <template v-else-if="tab === 'coverage'">
+      <!-- Sintesi: fino a che giorno e' caricato ogni conto -->
+      <table v-if="!loading && !error && lastLoaded.length" class="doc-table last-loaded">
+        <thead>
+          <tr>
+            <th>{{ t('documents.list.table.account') }}</th>
+            <th>{{ t('documents.summary.lastDay') }}</th>
+            <th>{{ t('documents.summary.age') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in lastLoaded" :key="row.id">
+            <td class="doc-name">{{ bankEmoji(row.bank) }} {{ row.name }}</td>
+            <td>{{ row.last ? formatDay(row.last) : t('documents.summary.never') }}</td>
+            <td>{{ row.last ? t('documents.summary.daysAgo', { days: row.days }) : '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <template v-if="!loading && !error && tab === 'coverage'">
         <div v-if="!coverageByAccount.length" class="empty">
           {{ t('documents.coverage.empty') }}
         </div>
@@ -50,7 +68,7 @@
         </template>
       </template>
 
-      <template v-else>
+      <template v-else-if="!loading && !error">
         <div v-if="!documents.length" class="empty">
           {{ t('documents.list.empty') }}
         </div>
@@ -138,12 +156,29 @@ const coverageByAccount = computed(() => {
       accountName: acc ? acc.name : t('documents.list.accountFallback', { id: accountId }),
       bank: acc?.bank,
       from: docs[0].period_start,
-      to: docs[docs.length - 1].period_end,
+      to: docs.reduce((max, d) => (d.period_end > max ? d.period_end : max), ''),
       rows,
     })
   }
   result.sort((a, b) => a.accountName.localeCompare(b.accountName))
   return result
+})
+
+// Ultimo giorno coperto dagli estratti di ogni conto attivo (i contanti non
+// hanno estratti): in cima i conti mai caricati, poi i piu' arretrati.
+const lastLoaded = computed(() => {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return accounts.value
+    .filter(a => a.is_active !== 0 && a.type !== 'cash')
+    .map(a => {
+      const last = documents.value
+        .filter(d => d.account_id === a.id && d.import_batch_id && d.period_end)
+        .reduce((max, d) => (d.period_end > max ? d.period_end : max), '')
+      const days = last ? Math.max(0, Math.round((today - new Date(last + 'T00:00:00')) / 86400000)) : null
+      return { id: a.id, name: a.name, bank: a.bank, last, days }
+    })
+    .sort((a, b) => a.last.localeCompare(b.last) || a.name.localeCompare(b.name))
 })
 
 const bankEmoji = b => ({ fineco:'🏦', ing:'🧡', n26:'🖤', revolut:'🌐', wise:'💚', hellobank:'💙', cash:'💵', other:'🏧' })[b] || '🏧'
@@ -219,6 +254,7 @@ onMounted(load)
 
 .info-box { padding:10px 14px; background:var(--primary-soft); border:1px solid var(--primary); font-size:12px; color:var(--primary); line-height:1.6; margin-bottom:16px; }
 
+.last-loaded { margin-bottom:24px; }
 .coverage-account { margin-bottom:24px; }
 .coverage-account-header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
 .coverage-account-name { font-size:14px; font-weight:600; color:var(--primary); }

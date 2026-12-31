@@ -8,6 +8,7 @@ L'app è organizzata nelle sezioni della barra laterale:
 
 - **Dashboard** — riepilogo del mese in corso, con scorciatoie per aggiungere una spesa o importare un estratto conto.
 - **Transazioni** — il registro principale: elenco e filtro di tutte le transazioni, inserimento manuale, import estratto conto, aggiunta rapida via AI (testo libero), revisione delle categorie suggerite dall'AI.
+- **Doppioni** — le coppie di movimenti che sembrano lo stesso pagamento, a confronto campo per campo: scegli quale eliminare o segna che non sono doppioni.
 - **Report** — andamento nel tempo (grafici) e un builder per report personalizzati.
 - **Assistente** — riepilogo narrativo del mese scritto dall'AI, rilevamento di spese anomale (picchi per categoria, nuovi esercenti) e una chat per fare domande sui dati o costruire/salvare un report personalizzato.
 - **Bilancio** — chi ha versato/speso cosa, per mese o su tutto il periodo (vedi più sotto).
@@ -30,12 +31,26 @@ Per le carte di credito c'è anche il **conto di appoggio** (`settlement account
 
 ## Caricamento in conto comune (come entrano le transazioni)
 
-Ci sono quattro modi per registrare movimenti su un conto (comune o personale), oltre al bonifico/versamento descritto sotto:
+Ci sono cinque modi per registrare movimenti su un conto (comune o personale), oltre al bonifico/versamento descritto sotto:
 
 1. **Import estratto conto** (Transazioni → "Importa estratto conto") — carica PDF, CSV, Excel, buoni pasto o file CBI. L'app riconosce il conto dall'IBAN quando possibile, gestisce estratti a due colonne (entrate/uscite), causali su più righe ed estratti carta di credito. Le righe duplicate (stesso conto, data, importo, descrizione) vengono scartate automaticamente. Le transazioni importate entrano **da confermare** e passano subito per la categorizzazione automatica (vedi "Traccia spese").
 2. **Scansione scontrino o dettatura vocale da mobile** ("Scansiona" nell'app mobile, vedi sotto) — foto dello scontrino o frase vocale ("23€ pizza ieri sera con amex"): l'AI propone una bozza (importo, esercente, data, categoria) che l'utente rivede e conferma. Solo al salvataggio la transazione viene creata, già confermata.
 3. **Inserimento manuale da desktop** (Transazioni → "+ Aggiungi") — form completo: data, importo, descrizione, conto, categoria, destinazione (famiglia/personale/split), chi ha pagato/con chi è divisa, contanti, rimborsabile, note, allegati. C'è anche un campo di testo libero ("AI quick add") che precompila lo stesso form da linguaggio naturale.
 4. **Bonifico/versamento verso il conto comune** — non è un modo per "aggiungere" spesa, ma per spostare provvista da un conto personale al fondo comune. Va gestito con attenzione particolare, vedi la sezione seguente.
+5. **Notifica di pagamento sul telefono** (solo Android, tramite Home Assistant) — la notifica della banca o del wallet diventa una bozza di spesa **da confermare**, vedi qui sotto.
+
+### Spese dalle notifiche del telefono
+
+Quando paghi, l'app companion di Home Assistant può leggere la notifica della banca o del wallet e passarla a CasaSpese. L'AI ne ricava importo, esercente, data, conto e una categoria suggerita, e crea la spesa a nome di chi ha il telefono. Se nel testo non riconosce il conto, usa quello predefinito.
+
+La spesa **non è registrata in automatico**: resta da confermare finché non la approvi.
+
+- **Dal telefono** — tocca l'avviso "Spesa rilevata": si apre **Scansiona** con i dati già compilati. Controllali, se vuoi fotografa lo scontrino (l'AI rilegge i dati dalla foto e la allega alla stessa spesa) e salva. Salvando, la spesa è confermata.
+- **Da Transazioni** — la bozza è nell'elenco tra quelle da confermare: controllala e approvala come le altre (vedi "Traccia spese").
+
+Attenzione ai **doppioni**: se l'app della banca aggiorna una notifica già mostrata, può comparire una seconda bozza. Eliminala prima di confermare. Controlla anche quando importi l'estratto conto, perché lo stesso pagamento può arrivare una seconda volta da lì.
+
+**Configurazione** (una volta per telefono): serve il sensore *Last Notification* dell'app companion, limitato **alle sole app di banca e pagamento** (il testo delle notifiche viene inviato al fornitore AI), l'accesso mobile generato da **Persone** e un'automazione in Home Assistant. I passaggi completi sono nel [README](https://github.com/diegobattistuzzi/gestionecontabile#spese-dalle-notifiche-del-telefono-home-assistant-solo-android).
 
 ### Trasferimenti tra conti propri (es. "verso il fondo comune 600€")
 
@@ -79,13 +94,22 @@ I QR/token si possono revocare in qualsiasi momento dalla stessa pagina Persone 
 
 ## Come si legge il Bilancio
 
-Nella pagina **Bilancio** ogni persona ha tre voci:
+I totali per persona sono nella **Dashboard**, pagina **Analisi**. Contano solo i movimenti confermati. In alto puoi filtrare la pagina per periodo (anche **Dal … al …**, con le due date), conto, persona e destinazione (**Famiglia**, **Personale** o **Split**); i riquadri con i totali per persona e il debito restano calcolati su tutto.
 
-- **Versamenti al comune** — quanto ha messo nel conto comune (bonifici, come sopra).
-- **Quota spese comuni** — la sua quota delle spese di famiglia pagate (da qualunque conto).
-- **Spese personali** — spese personali pagate però con soldi del conto comune (erodono il fondo comune, quindi vanno "restituite").
+- **Speso per sé** — uscite dai conti personali della persona non destinate alla famiglia.
+- **Speso per la famiglia** — uscite dai suoi conti personali con destinazione **Famiglia**, compresi i versamenti al conto comune marcati Famiglia.
+- **Spese personali dal comune** — spese con destinazione **Personale** pagate da un conto comune, con la persona indicata in **Pagato da**. Sono soldi presi dal fondo per sé.
 
-Il **saldo netto** = Versamenti − Quota spese comuni − Spese personali. È il numero che dice se una persona ha messo/speso per la famiglia più o meno della sua parte: se è positivo, è lei ad avere credito verso l'altra persona.
+Il **debito** tra due persone è metà della differenza tra quanto ciascuna ha messo, cioè *speso per la famiglia* meno *spese personali dal comune*.
+
+### Dal totale alle transazioni
+
+Tocca un importo per vedere le transazioni che lo compongono: totali, categorie, esercenti, persone, abbonamenti, confronto, mesi nella tabella dell'andamento, saldi dei conti e righe dei report salvati. Per tornare all'elenco completo usa la ✕ nell'avviso in alto.
+
+### Spesa personale pagata dal conto comune
+
+1. Sulla transazione metti **Destinazione = Personale** e **Pagato da** = chi l'ha fatta.
+2. Per restituire i soldi fai un normale versamento al conto comune, con destinazione **Famiglia** sull'uscita dal conto personale. Il debito si compensa da solo: non segnare la spesa "Da rimborsare", altrimenti la restituzione conterebbe due volte.
 
 ## Spese pagate a metà tra due persone (split)
 
@@ -95,4 +119,4 @@ Se una spesa non è né "di famiglia" (divisa equamente tra tutti) né "personal
 
 1. Il campo **Pagato da** è compilato su tutte le transazioni rilevanti? Senza, non vengono conteggiate.
 2. Le righe di trasferimento tra conti propri hanno **solo la riga di uscita** marcata Trasferimenti, non anche l'entrata?
-3. Le spese personali pagate dal conto comune hanno la destinazione corretta ("personale"), così da risultare come `personalSpent` e non come spesa di famiglia?
+3. Le spese personali pagate dal conto comune hanno la destinazione corretta ("personale"), e il campo **Pagato da**, così da comparire in "Spese personali dal comune"?

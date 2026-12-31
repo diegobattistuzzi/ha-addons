@@ -55,9 +55,10 @@
         <tbody>
           <tr v-for="r in rows" :key="r.month">
             <td>{{ monthLabel(r.month, true) }}</td>
-            <td class="num">{{ fmt(r.income) }}</td>
-            <td class="num">{{ fmt(r.family) }}</td>
-            <td class="num">{{ fmt(r.personal) }}</td>
+            <td v-for="column in ['income', 'family', 'personal']" :key="column" class="num">
+              <RouterLink v-if="linkFor && r[column]" :to="linkFor(r.month, column)">{{ fmt(r[column]) }}</RouterLink>
+              <template v-else>{{ fmt(r[column]) }}</template>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -73,6 +74,7 @@ const { t } = useI18n()
 
 const props = defineProps({
   rows: { type: Array, required: true }, // [{ month:'2026-06', family, personal, income }]
+  linkFor: { type: Function, default: null }, // (month, colonna) -> rotta delle transazioni
 })
 
 const hovered = ref(null)
@@ -153,6 +155,7 @@ function fmt(v) {
 .trend-table { width: 100%; margin-top: 14px; font-size: 11.5px; border-collapse: collapse; }
 .trend-table th { text-align: right; color: var(--text-3); font-weight: 500; padding: 4px 6px; border-bottom: 1px solid var(--border); }
 .trend-table th:first-child, .trend-table td:first-child { text-align: left; text-transform: capitalize; }
+.trend-table a { color: inherit; }
 .trend-table td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--surface-2); font-variant-numeric: tabular-nums; }
 .empty { text-align: center; padding: 40px; color: var(--text-3); font-size: 13px; }
 </style>

@@ -325,12 +325,14 @@ def _detect_columns(normalized_headers: List[str]):
          if i not in taken and any(t in h for t in ['completa', 'estesa', 'extended', 'complete'])),
         None,
     )
-    if description_idx is None:
-        description_idx = next(
-            (i for i, h in enumerate(normalized_headers)
-             if i not in taken and any(t in h for t in ['desc', 'causale', 'merchant', 'note', 'azienda', 'operazione'])),
-        None,
-    )
+    # Poi una colonna "descrizione" vera e propria: la "causale" che spesso la
+    # precede e' solo il tipo di movimento ("Accredito Bonifico").
+    for tokens in (['desc'], ['causale', 'merchant', 'note', 'azienda', 'operazione']):
+        if description_idx is None:
+            description_idx = next(
+                (i for i, h in enumerate(normalized_headers) if i not in taken and any(t in h for t in tokens)),
+                None,
+            )
     return date_idx, amount_idx, debit_idx, credit_idx, description_idx
 
 

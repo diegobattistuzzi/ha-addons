@@ -1,7 +1,7 @@
 import json
 import re
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -201,25 +201,34 @@ def report_pivot(request: Request):
     return {'months': month_list, 'rows': result_rows}
 
 
-def _persons_and_family(pattern: str) -> Dict[str, Any]:
+def _persons_and_family(on_date: str, date_args: Tuple[str, ...]) -> Dict[str, Any]:
     """Speso per se' / per la famiglia di ogni persona, riepilogo famiglia e
     chi deve cosa: le condizioni sono quelle di analysis_rules."""
     def total(kind: str, person_id: Optional[int] = None) -> float:
         where, args = analysis_rules.clause(kind, person_id)
-        row = fetchone(f'SELECT COALESCE(SUM(ABS(amount)),0) AS v FROM transactions WHERE date LIKE ? AND {where}', (pattern,) + args)
+        row = fetchone(f'SELECT COALESCE(SUM({analysis_rules.counted()}),0) AS v FROM transactions WHERE {on_date} AND {where}', date_args + args)
         return round(row['v'], 2)
 
     persons = [
-        {**p, 'ownSpent': total('own', p['id']), 'familySpent': total('family_person', p['id'])}
+        {
+            **p,
+            'ownSpent': total('own', p['id']),
+            'familySpent': total('family_person', p['id']),
+            'fromShared': total('shared_personal', p['id']),
+        }
         for p in fetchall('SELECT id, name, color FROM persons ORDER BY id')
     ]
     family = {'income': total('family_in'), 'expenses': total('family_out')} if persons else {'income': 0.0, 'expenses': 0.0}
-    # Con due persone e famiglia divisa a meta', chi ha speso meno deve
-    # all'altro meta' della differenza.
+    # Con due persone e famiglia divisa a meta', chi ha messo meno deve
+    # all'altro meta' della differenza. Quanto ha messo e' lo speso per la
+    # famiglia meno le spese personali pagate con i soldi del conto comune.
     debt = None
     if len(persons) == 2:
-        debtor, creditor = sorted(persons, key=lambda p: p['familySpent'])
-        diff = creditor['familySpent'] - debtor['familySpent']
+        def net(p: Dict[str, Any]) -> float:
+            return p['familySpent'] - p['fromShared']
+
+        debtor, creditor = sorted(persons, key=net)
+        diff = net(creditor) - net(debtor)
         if diff > 0.01:
             debt = {'debtor': debtor['name'], 'creditor': creditor['name'], 'amount': round(diff / 2, 2)}
     return {'persons': persons, 'family': family, 'debt': debt}
@@ -239,18 +248,23 @@ def report_balance(request: Request):
     month = request.query_params.get('month') or datetime.utcnow().strftime('%Y-%m')
     period = request.query_params.get('period') or 'month'
     pattern = '%' if period == 'all' else f'{month}%'
-    return {'month': month, 'period': period, **_visible_persons(request, _persons_and_family(pattern))}
+    return {'month': month, 'period': period, **_visible_persons(request, _persons_and_family('date LIKE ?', (pattern,)))}
 
 
 @router.get('/api/reports/analysis')
 def report_analysis(request: Request):
     """Tutti i dati della pagina Analisi con un solo filtro. 'period' e' un
-    mese (YYYY-MM), un anno (YYYY) oppure 'all'."""
+    mese (YYYY-MM), un anno (YYYY), 'all' oppure un intervallo di giorni
+    (YYYY-MM-DD..YYYY-MM-DD, estremi compresi)."""
     params = request.query_params
     period = params.get('period') or datetime.utcnow().strftime('%Y-%m')
-    if not re.fullmatch(r'\d{4}(-(0[1-9]|1[0-2]))?|all', period):
+    days = re.fullmatch(r'(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})', period)
+    if days and days[1] <= days[2]:
+        on_date, date_args = 'date BETWEEN ? AND ?', (days[1], days[2])
+    elif re.fullmatch(r'\d{4}(-(0[1-9]|1[0-2]))?|all', period):
+        on_date, date_args = 'date LIKE ?', ('%' if period == 'all' else f'{period}%',)
+    else:
         raise HTTPException(status_code=400, detail='Periodo non valido')
-    pattern = '%' if period == 'all' else f'{period}%'
 
     vis, vis_args = access.transaction_visibility(access.get_current_person(request), alias='t')
     extra, extra_args = [vis], list(vis_args)
@@ -260,16 +274,19 @@ def report_analysis(request: Request):
     if person_id := ensure_int(params.get('personId')):
         extra.append('t.paid_by_person_id = ?')
         extra_args.append(person_id)
+    if (destination := params.get('destination')) in ('family', 'personal', 'split'):
+        extra.append('t.destination = ?')
+        extra_args.append(destination)
 
     def where(kind: str) -> str:
         return analysis_rules.clause(kind, prefix='t')[0] + ' AND ' + ' AND '.join(extra)
 
-    def totals(like: str) -> Dict[str, float]:
+    def totals(condition: str, args: Tuple[str, ...]) -> Dict[str, float]:
         out = {}
         for key, kind in (('income', 'income'), ('expenses', 'expense')):
             row = fetchone(
-                f'SELECT COALESCE(SUM(ABS(t.amount)),0) AS v FROM transactions t WHERE t.date LIKE ? AND {where(kind)}',
-                (like, *extra_args),
+                f'SELECT COALESCE(SUM({analysis_rules.counted("t")}),0) AS v FROM transactions t WHERE t.{condition} AND {where(kind)}',
+                (*args, *extra_args),
             )
             out[key] = round(row['v'], 2)
         return out
@@ -277,44 +294,46 @@ def report_analysis(request: Request):
     previous = last_year = None
     if len(period) == 7:
         year, month = int(period[:4]), int(period[5:])
-        previous = totals((datetime(year, month, 1) - timedelta(days=1)).strftime('%Y-%m') + '%')
-        last_year = totals(f'{year - 1}-{period[5:]}%')
+        previous = totals('date LIKE ?', ((datetime(year, month, 1) - timedelta(days=1)).strftime('%Y-%m') + '%',))
+        last_year = totals('date LIKE ?', (f'{year - 1}-{period[5:]}%',))
     elif len(period) == 4:
-        previous = totals(f'{int(period) - 1}%')
+        previous = totals('date LIKE ?', (f'{int(period) - 1}%',))
 
     budget = {7: 'c.budget_monthly', 4: 'c.budget_annual'}.get(len(period), 'NULL')
     by_category = fetchall(
-        f'SELECT c.id, c.name, c.icon, c.color, {budget} AS budget, SUM(ABS(t.amount)) AS total '
+        f'SELECT c.id, c.name, c.icon, c.color, {budget} AS budget, SUM({analysis_rules.counted("t")}) AS total '
         'FROM transactions t LEFT JOIN categories c ON c.id = t.category_id '
-        f"WHERE t.date LIKE ? AND {where('expense')} GROUP BY c.id ORDER BY total DESC",
-        (pattern, *extra_args),
+        f"WHERE t.{on_date} AND {where('expense')} GROUP BY c.id ORDER BY total DESC",
+        (*date_args, *extra_args),
     )
     by_merchant = fetchall(
-        'SELECT t.merchant_name AS name, COUNT(*) AS count, SUM(ABS(t.amount)) AS total FROM transactions t '
-        f"WHERE t.date LIKE ? AND t.merchant_name IS NOT NULL AND {where('expense')} "
+        f'SELECT t.merchant_name AS name, COUNT(*) AS count, SUM({analysis_rules.counted("t")}) AS total FROM transactions t '
+        f"WHERE t.{on_date} AND t.merchant_name IS NOT NULL AND {where('expense')} "
         'GROUP BY t.merchant_name ORDER BY total DESC LIMIT 15',
-        (pattern, *extra_args),
+        (*date_args, *extra_args),
     )
-    # Andamento: i 12 mesi che finiscono con il periodo scelto.
+    # Andamento: i 12 mesi che finiscono con il periodo scelto; con un
+    # intervallo di giorni, solo quelli compresi nell'intervallo.
     end = period if len(period) == 7 else f'{period}-12' if len(period) == 4 else '9999-12'
+    bound, bound_args = (f't.{on_date}', date_args) if days else ('substr(t.date,1,7) <= ?', (end,))
     trend = fetchall(
         "SELECT substr(t.date,1,7) AS month, "
-        f"SUM(CASE WHEN {where('expense')} AND t.destination = 'family' THEN ABS(t.amount) ELSE 0 END) AS family, "
-        f"SUM(CASE WHEN {where('expense')} AND COALESCE(t.destination,'') != 'family' THEN ABS(t.amount) ELSE 0 END) AS personal, "
-        f"SUM(CASE WHEN {where('income')} THEN t.amount ELSE 0 END) AS income "
-        'FROM transactions t WHERE substr(t.date,1,7) <= ? '
+        f"SUM(CASE WHEN {where('expense')} AND t.destination = 'family' THEN {analysis_rules.counted("t")} ELSE 0 END) AS family, "
+        f"SUM(CASE WHEN {where('expense')} AND COALESCE(t.destination,'') != 'family' THEN {analysis_rules.counted("t")} ELSE 0 END) AS personal, "
+        f"SUM(CASE WHEN {where('income')} THEN {analysis_rules.counted("t")} ELSE 0 END) AS income "
+        f'FROM transactions t WHERE {bound} '
         'GROUP BY month HAVING family + personal + income > 0 ORDER BY month DESC LIMIT 12',
-        (*extra_args, *extra_args, *extra_args, end),
+        (*extra_args, *extra_args, *extra_args, *bound_args),
     )
     return {
         'period': period,
-        'totals': totals(pattern),
+        'totals': totals(on_date, date_args),
         'previous': previous,
         'lastYear': last_year,
         'byCategory': by_category,
         'byMerchant': by_merchant,
         'trend': list(reversed(trend)),
-        **_visible_persons(request, _persons_and_family(pattern)),
+        **_visible_persons(request, _persons_and_family(on_date, date_args)),
     }
 
 
@@ -336,6 +355,9 @@ def report_compare(request: Request):
     if person_id := ensure_int(params.get('personId')):
         extra.append('t.paid_by_person_id = ?')
         extra_args.append(person_id)
+    if (destination := params.get('destination')) in ('family', 'personal', 'split'):
+        extra.append('t.destination = ?')
+        extra_args.append(destination)
 
     def side(start: str, end: str) -> Dict[str, Any]:
         def select(columns: str, kind: str, group: str = '') -> List[Dict[str, Any]]:
@@ -346,7 +368,7 @@ def report_compare(request: Request):
                 (start, end, *extra_args),
             )
 
-        total = 'COALESCE(SUM(ABS(t.amount)),0) AS total'
+        total = f'COALESCE(SUM({analysis_rules.counted("t")}),0) AS total'
         return {
             'from': start,
             'to': end,
@@ -419,34 +441,11 @@ _REPORT_DIMENSIONS = {
 _REPORT_METRICS = {'sum', 'count', 'avg'}
 
 
-@router.post('/api/reports/query')
-def report_query(payload: Dict[str, Any], request: Request):
-    """Query generica per il report builder: dimensioni/filtri/metrica arrivano
-    dal frontend, ma solo come CHIAVI whitelisted in _REPORT_DIMENSIONS/
-    _REPORT_METRICS - i valori concreti (date, id, destination) restano sempre
-    parametri bind, mai concatenati nella query. Max 2 dimensioni: oltre non
-    aggiunge leggibilita' a una tabella/grafico pensato per essere letto a
-    colpo d'occhio."""
-    return _run_report_query(payload, request)
+def _report_joins(dimensions: List[str]) -> List[str]:
+    return list(dict.fromkeys(_REPORT_DIMENSIONS[d]['join'] for d in dimensions if _REPORT_DIMENSIONS[d]['join']))
 
 
-def _run_report_query(payload: Dict[str, Any], request: Request) -> List[Dict[str, Any]]:
-    """Nucleo di report_query, estratto perche' riusato anche da /api/ai/chat:
-    l'AI propone dimensions/metric/filters (sempre validati contro le stesse
-    whitelist), non genera mai SQL direttamente (vedi ai_reports.build_query_intent_prompt)."""
-    dimensions = [d for d in (payload.get('dimensions') or []) if d in _REPORT_DIMENSIONS][:2]
-    if not dimensions:
-        raise HTTPException(status_code=400, detail='Serve almeno una dimensione valida')
-    metric = payload.get('metric') if payload.get('metric') in _REPORT_METRICS else 'sum'
-    absolute = bool(payload.get('absolute'))
-    filters_in = payload.get('filters') or {}
-
-    joins = []
-    for dim in dimensions:
-        join = _REPORT_DIMENSIONS[dim]['join']
-        if join and join not in joins:
-            joins.append(join)
-
+def _report_filters(filters_in: Dict[str, Any]) -> Tuple[List[str], List[Any]]:
     where = []
     args: List[Any] = []
     if date_from := filters_in.get('dateFrom'):
@@ -477,6 +476,47 @@ def _run_report_query(payload: Dict[str, Any], request: Request) -> List[Dict[st
         where.append('transactions.amount > 0')
     if filters_in.get('confirmedOnly'):
         where.append('transactions.is_confirmed = 1')
+    return where, args
+
+
+def report_row_clause(spec: Dict[str, Any]) -> Tuple[str, List[Any]]:
+    """Condizione che seleziona le transazioni di una riga di un report:
+    'spec' e' {'filters': filtri del report, 'values': {dimensione: etichetta}}."""
+    values = {d: v for d, v in (spec.get('values') or {}).items() if d in _REPORT_DIMENSIONS}
+    where, args = _report_filters(spec.get('filters') or {})
+    for dimension, value in values.items():
+        where.append(f"{_REPORT_DIMENSIONS[dimension]['select']} IS ?")
+        args.append(value)
+    sql = 'SELECT transactions.id FROM transactions ' + ' '.join(_report_joins(list(values)))
+    if where:
+        sql += ' WHERE ' + ' AND '.join(where)
+    return f'transactions.id IN ({sql})', args
+
+
+@router.post('/api/reports/query')
+def report_query(payload: Dict[str, Any], request: Request):
+    """Query generica per il report builder: dimensioni/filtri/metrica arrivano
+    dal frontend, ma solo come CHIAVI whitelisted in _REPORT_DIMENSIONS/
+    _REPORT_METRICS - i valori concreti (date, id, destination) restano sempre
+    parametri bind, mai concatenati nella query. Max 2 dimensioni: oltre non
+    aggiunge leggibilita' a una tabella/grafico pensato per essere letto a
+    colpo d'occhio."""
+    return _run_report_query(payload, request)
+
+
+def _run_report_query(payload: Dict[str, Any], request: Request) -> List[Dict[str, Any]]:
+    """Nucleo di report_query, estratto perche' riusato anche da /api/ai/chat:
+    l'AI propone dimensions/metric/filters (sempre validati contro le stesse
+    whitelist), non genera mai SQL direttamente (vedi ai_reports.build_query_intent_prompt)."""
+    dimensions = [d for d in (payload.get('dimensions') or []) if d in _REPORT_DIMENSIONS][:2]
+    if not dimensions:
+        raise HTTPException(status_code=400, detail='Serve almeno una dimensione valida')
+    metric = payload.get('metric') if payload.get('metric') in _REPORT_METRICS else 'sum'
+    absolute = bool(payload.get('absolute'))
+    filters_in = payload.get('filters') or {}
+
+    joins = _report_joins(dimensions)
+    where, args = _report_filters(filters_in)
 
     vis_clause, vis_args = access.transaction_visibility(access.get_current_person(request), alias='transactions')
     where.append(vis_clause)

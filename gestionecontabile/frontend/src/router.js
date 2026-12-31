@@ -14,6 +14,7 @@ const routes = [
   { path: '/reports',      redirect: { path: '/dashboard', query: { page: 'analisi' } } },
   { path: '/assistant',    component: () => import('./views/Assistant.vue') },
   { path: '/balance',      redirect: { path: '/dashboard', query: { page: 'analisi' } } },
+  { path: '/duplicati',    component: () => import('./views/Duplicates.vue') },
   { path: '/documenti',    component: () => import('./views/Documents.vue') },
   { path: '/email',        component: () => import('./views/EmailReceipts.vue') },
   { path: '/setup',        component: () => import('./views/setup/SetupWizard.vue') },
@@ -49,6 +50,18 @@ router.beforeEach(to => {
   if (getMobileToken() && !to.path.startsWith('/mobile')) {
     return '/mobile/scan'
   }
+})
+
+// Dopo un aggiornamento dell'app i file delle pagine cambiano nome: chi aveva
+// gia' l'app aperta non li trova piu'. Si ricarica una volta sulla pagina
+// richiesta (il limite di tempo evita un ciclo se il file manca davvero).
+router.onError((error, to) => {
+  if (!/dynamically imported module|importing a module script failed/i.test(error?.message || '')) return
+  const last = Number(sessionStorage.getItem('chunkReloadAt') || 0)
+  if (Date.now() - last < 10000) return
+  sessionStorage.setItem('chunkReloadAt', String(Date.now()))
+  window.location.hash = to.fullPath
+  window.location.reload()
 })
 
 export default router

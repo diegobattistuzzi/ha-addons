@@ -23,6 +23,7 @@ from ..statement_parsing import (
     parse_rows_from_xlsx,
 )
 from ..util import ensure_int
+from .reports import report_row_clause
 from .accounts import _opening_balance_category_id
 
 router = APIRouter()
@@ -40,6 +41,12 @@ def list_transactions(request: Request, response: Response):
     if month_from := params.get('monthFrom'):
         filters.append('substr(date,1,7) >= ?')
         args.append(month_from)
+    if date_from := params.get('dateFrom'):
+        filters.append('date >= ?')
+        args.append(date_from)
+    if date_to := params.get('dateTo'):
+        filters.append('date <= ?')
+        args.append(date_to)
     if month_to := params.get('monthTo'):
         filters.append('substr(date,1,7) <= ?')
         args.append(month_to)
@@ -64,7 +71,9 @@ def list_transactions(request: Request, response: Response):
         filters.append('is_confirmed = 1')
     if reimbursable := params.get('reimbursable'):
         if reimbursable == 'pending':
-            filters.append('is_reimbursable = 1 AND reimbursed_at IS NULL')
+            filters.append('is_reimbursable = 1 AND reimbursed_at IS NULL AND reimbursement_requested_at IS NULL')
+        elif reimbursable == 'requested':
+            filters.append('is_reimbursable = 1 AND reimbursed_at IS NULL AND reimbursement_requested_at IS NOT NULL')
         elif reimbursable == 'reimbursed':
             filters.append('is_reimbursable = 1 AND reimbursed_at IS NOT NULL')
         elif reimbursable == 'all':
@@ -74,10 +83,17 @@ def list_transactions(request: Request, response: Response):
         needle = f'%{search}%'
         args.extend([needle, needle, needle])
     # Filtri usati dai collegamenti della pagina Analisi.
-    if (kind := params.get('analysis')) in ('income', 'expense', 'own', 'family_person', 'family_in', 'family_out'):
+    if (kind := params.get('analysis')) in ('income', 'expense', 'own', 'family_person', 'family_in', 'family_out', 'shared_personal', 'other_out'):
         kind_clause, kind_args = analysis_rules.clause(kind, ensure_int(params.get('analysisPerson')))
         filters.append(kind_clause)
         args.extend(kind_args)
+    if row_spec := params.get('reportRow'):
+        try:
+            row_clause, row_args = report_row_clause(json.loads(row_spec))
+        except (ValueError, AttributeError, TypeError):
+            raise HTTPException(status_code=400, detail='Filtro del report non valido')
+        filters.append(row_clause)
+        args.extend(row_args)
     if merchant := params.get('merchant'):
         filters.append('merchant_name = ?')
         args.append(merchant)
@@ -411,6 +427,41 @@ def update_transaction(transaction_id: int, payload: Dict[str, Any], request: Re
     return fetchone('SELECT * FROM transactions WHERE id = ?', (transaction_id,))
 
 
+@router.post('/api/transactions/reimbursements')
+def update_reimbursements(payload: Dict[str, Any], request: Request):
+    """Fa avanzare piu' spese rimborsabili insieme: 'request' (richiesta
+    inviata), 'reimbursed' (rimborsate, eventualmente chiuse dall'accredito
+    'incomeId') oppure 'reopen' (tornano da richiedere)."""
+    action = payload.get('action')
+    ids = [i for i in (ensure_int(x) for x in payload.get('ids') or []) if i]
+    if action not in ('request', 'reimbursed', 'reopen') or not ids:
+        raise HTTPException(status_code=400, detail='Azione o movimenti mancanti')
+    person = access.get_current_person(request)
+
+    def visible(transaction_id: int) -> Optional[Dict[str, Any]]:
+        tx = fetchone('SELECT * FROM transactions WHERE id = ?', (transaction_id,))
+        return tx if tx and access.can_see_transaction(tx, person) else None
+
+    income_id = ensure_int(payload.get('incomeId'))
+    if income_id:
+        income = visible(income_id)
+        if not income or income['amount'] <= 0:
+            raise HTTPException(status_code=400, detail='Accredito non valido')
+    updates = {
+        'request': ("reimbursement_requested_at = datetime('now'), reimbursed_at = NULL, reimbursed_by_id = NULL", ()),
+        'reimbursed': ("reimbursed_at = datetime('now'), reimbursed_by_id = ?", (income_id,)),
+        'reopen': ('reimbursement_requested_at = NULL, reimbursed_at = NULL, reimbursed_by_id = NULL', ()),
+    }
+    assignments, args = updates[action]
+    updated = 0
+    for transaction_id in ids:
+        tx = visible(transaction_id)
+        if tx and tx['is_reimbursable']:
+            execute(f'UPDATE transactions SET {assignments} WHERE id = ?', (*args, transaction_id))
+            updated += 1
+    return {'updated': updated}
+
+
 @router.post('/api/transactions/{transaction_id}/toggle-reimbursed')
 def toggle_reimbursed(transaction_id: int, request: Request):
     """Segna/riapre una spesa 'da rimborsare' quando l'azienda accredita (o
@@ -421,7 +472,7 @@ def toggle_reimbursed(transaction_id: int, request: Request):
     if not tx['is_reimbursable']:
         raise HTTPException(status_code=400, detail="La transazione non e' marcata come da rimborsare")
     new_value = None if tx['reimbursed_at'] else db.conn.execute("SELECT datetime('now')").fetchone()[0]
-    execute('UPDATE transactions SET reimbursed_at = ? WHERE id = ?', (new_value, transaction_id))
+    execute('UPDATE transactions SET reimbursed_at = ?, reimbursed_by_id = NULL WHERE id = ?', (new_value, transaction_id))
     return fetchone('SELECT * FROM transactions WHERE id = ?', (transaction_id,))
 
 

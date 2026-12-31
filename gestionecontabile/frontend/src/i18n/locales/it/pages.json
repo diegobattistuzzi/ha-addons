@@ -33,7 +33,8 @@
       "year": "Quest'anno",
       "prevYear": "Anno scorso",
       "all": "Tutto",
-      "custom": "Un mese preciso"
+      "custom": "Un mese preciso",
+      "range": "Dal … al …"
     },
     "types": {
       "kpis": "Entrate e uscite",

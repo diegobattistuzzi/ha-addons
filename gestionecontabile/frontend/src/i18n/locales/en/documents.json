@@ -42,6 +42,12 @@
     "error": {
       "loadFailed": "Error loading data",
       "deleteFailed": "Error deleting"
+    },
+    "summary": {
+      "lastDay": "Loaded up to",
+      "age": "Freshness",
+      "never": "No statement",
+      "daysAgo": "{days} days ago"
     }
   }
 }

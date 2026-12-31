@@ -1,0 +1,38 @@
+{
+  "duplicates": {
+    "title": "Doppioni",
+    "count": "{count} coppie da controllare",
+    "allAccounts": "Tutti i conti",
+    "reload": "Ricarica",
+    "hint": "Stesso conto, stesso importo e date vicine. In grassetto i campi che differiscono. Scegli quale copia eliminare oppure segna \"Non è un doppione\", poi conferma.",
+    "empty": "Nessun possibile doppione.",
+    "similarity": "Testi simili al {pct}%",
+    "deleteThis": "Elimina questa",
+    "willDelete": "✓ Da eliminare",
+    "notDuplicate": "Non è un doppione",
+    "confirm": "Conferma ({count})",
+    "confirmApply": "Applicare le scelte su {count} coppie?",
+    "loadError": "Errore durante la ricerca dei doppioni",
+    "applyError": "Errore durante l'applicazione delle scelte",
+    "confirmed": "Confermata",
+    "unconfirmed": "Da confermare",
+    "fields": {
+      "date": "Data",
+      "valueDate": "Data valuta",
+      "merchant": "Esercente",
+      "description": "Descrizione",
+      "category": "Categoria",
+      "destination": "Destinazione",
+      "paidBy": "Pagato da",
+      "source": "Origine",
+      "status": "Stato",
+      "notes": "Note"
+    },
+    "sources": {
+      "manual": "Inserita a mano",
+      "android-notification": "Notifica del telefono",
+      "ha-service": "Home Assistant",
+      "statement": "Estratto conto"
+    }
+  }
+}

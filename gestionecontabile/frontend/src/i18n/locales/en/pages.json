@@ -33,7 +33,8 @@
       "year": "This year",
       "prevYear": "Last year",
       "all": "All",
-      "custom": "A specific month"
+      "custom": "A specific month",
+      "range": "From … to …"
     },
     "types": {
       "kpis": "Income and expenses",

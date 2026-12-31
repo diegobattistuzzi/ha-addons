@@ -31,7 +31,16 @@
       "amountSignModeHint": "How to interpret the sign of amounts when you import a file for this card. Leave \"Automatic\" unless the import flips expenses and credits.",
       "amountSignModeAuto": "Automatic (detect from the file's text)",
       "amountSignModeFlip": "Expenses always positive in the file (needs flipping)",
-      "amountSignModeSigned": "Already correctly signed (expenses negative, like American Express)"
+      "amountSignModeSigned": "Already correctly signed (expenses negative, like American Express)",
+      "statementDay": "Statement closing day",
+      "debitDay": "Debit day",
+      "cycleHint": "With both days the balance shows only spending not yet debited. 31 = end of month.",
+      "debitMonths": "Debited",
+      "debitMonthsAuto": "Automatic",
+      "debitMonthsOption0": "Same month as closing",
+      "debitMonthsOption1": "The month after",
+      "debitMonthsOption2": "2 months after",
+      "debitMonthsOption3": "3 months after"
     },
     "openingBalance": {
       "buttonTitle": "Set opening balance",
@@ -77,6 +86,7 @@
       "nameRequired": "Name is required",
       "ownerRequired": "Choose the personal account's owner",
       "generic": "Error"
-    }
+    },
+    "nextDebit": "to be debited · next debit {date}"
   }
 }

@@ -87,10 +87,24 @@ async def enforce_public_gateway_auth(request: Request, call_next):
     return await call_next(request)
 
 
+@app.middleware('http')
+async def revalidate_app_shell(request: Request, call_next):
+    """index.html, sw.js e gli altri file con nome fisso vanno sempre
+    riconvalidati, altrimenti dopo un aggiornamento il browser continua a
+    chiedere i file di /assets della versione precedente."""
+    response = await call_next(request)
+    if not request.url.path.startswith(('/api', '/mcp', '/assets/', '/vendor/')):
+        response.headers['Cache-Control'] = 'no-cache'
+    return response
+
+
 @app.exception_handler(StarletteHTTPException)
 async def custom_http_exception_handler(request: Request, exc: StarletteHTTPException):
     index_file = PUBLIC_DIR / 'index.html'
-    if exc.status_code == 404 and not request.url.path.startswith('/api') and index_file.exists():
+    # Un file di /assets che non c'e' piu' (pagina aperta prima di un
+    # aggiornamento) deve dare 404, non index.html.
+    is_page = not request.url.path.startswith(('/api', '/assets/'))
+    if exc.status_code == 404 and is_page and index_file.exists():
         return FileResponse(str(index_file), media_type='text/html')
     return JSONResponse({'error': exc.detail}, status_code=exc.status_code)
 

@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.0.37
+
+- Nuova pagina **Doppioni**, a tutto schermo e con voce nel menu: confronto campo per campo delle coppie sospette.
+- Dashboard: dai numeri si arriva alle transazioni che li compongono; filtro Famiglia/Personale/Split e periodo "Dal … al …".
+- Le spese personali pagate dal conto comune sono mostrate per persona e contano nel calcolo di chi deve a chi.
+- Guida aggiornata e primi test sui calcoli.
+
+## 1.0.36
+
+- Dopo un aggiornamento l'app non resta più bloccata su file della versione precedente (errore aprendo Impostazioni).
+
+## 1.0.35
+
+- Rimborsi a stati (richiesto, rimborsato con accredito collegato, riaperto); entrate e spese al netto delle parti rimborsate.
+- Carte di credito: giorno di chiusura e di addebito, saldo delle spese non ancora addebitate.
+- Backup con i nuovi campi e le pagine; corretti l'import della descrizione dagli estratti e errori 500 del database.
+- Guida: spese dalle notifiche del telefono.
+
+## 1.0.33
+
+- Nuovo stile dell'app; Dashboard e pagina Analisi configurabili, con pagine personali o condivise.
+- Corretto l'avvio dell'add-on (versione di pydantic).
+
+## 1.0.32
+
+- Riepilogo per persona, progetti e spese dalle notifiche del telefono tramite Home Assistant.
+
 ## 1.0.24
 
 - Refactor del backend: `server.py` diviso in router FastAPI per dominio (`backend/routers/`), per manutenibilità.

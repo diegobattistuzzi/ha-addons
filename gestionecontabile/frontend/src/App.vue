@@ -80,6 +80,7 @@ const mainItems = [
   { to: '/dashboard', icon: 'dashboard', label: 'app.nav.dashboard' },
   { to: '/transactions', icon: 'transactions', label: 'app.nav.transactions' },
   { to: '/assistant', icon: 'assistant', label: 'app.nav.assistant' },
+  { to: '/duplicati', icon: 'duplicates', label: 'app.nav.duplicates' },
   { to: '/documenti', icon: 'documents', label: 'app.nav.documents' },
   { to: '/email', icon: 'email', label: 'app.nav.email' },
 ]
@@ -108,6 +109,7 @@ const ICONS = {
   "reports": "M4 20V10M10 20V4M16 20v-7M22 20H2",
   "assistant": "M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 17v4M17 19h4",
   "balance": "M12 3v18M5 21h14M4 7h16M4 7l-3 6h6zM20 7l-3 6h6z",
+  "duplicates": "M9 9h12v12H9zM5 15H3V3h12v2",
   "documents": "M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8",
   "email": "M3 5h18v14H3zM3 6l9 7 9-7",
   "persons": "M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 4a4 4 0 010 7M18 14a7 7 0 014 7",

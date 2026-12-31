@@ -1,0 +1,38 @@
+{
+  "duplicates": {
+    "title": "Duplicates",
+    "count": "{count} pairs to check",
+    "allAccounts": "All accounts",
+    "reload": "Reload",
+    "hint": "Same account, same amount and close dates. Differing fields are in bold. Choose which copy to delete or mark \"Not a duplicate\", then confirm.",
+    "empty": "No possible duplicates.",
+    "similarity": "Text {pct}% similar",
+    "deleteThis": "Delete this one",
+    "willDelete": "✓ Will be deleted",
+    "notDuplicate": "Not a duplicate",
+    "confirm": "Confirm ({count})",
+    "confirmApply": "Apply your choices to {count} pairs?",
+    "loadError": "Error while looking for duplicates",
+    "applyError": "Error while applying your choices",
+    "confirmed": "Confirmed",
+    "unconfirmed": "To confirm",
+    "fields": {
+      "date": "Date",
+      "valueDate": "Value date",
+      "merchant": "Merchant",
+      "description": "Description",
+      "category": "Category",
+      "destination": "Destination",
+      "paidBy": "Paid by",
+      "source": "Source",
+      "status": "Status",
+      "notes": "Notes"
+    },
+    "sources": {
+      "manual": "Entered by hand",
+      "android-notification": "Phone notification",
+      "ha-service": "Home Assistant",
+      "statement": "Bank statement"
+    }
+  }
+}

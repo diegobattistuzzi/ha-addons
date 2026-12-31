@@ -1,13 +1,13 @@
 <template>
   <div class="bar-chart">
     <div v-if="!rows.length" class="empty">{{ t('charts.noData') }}</div>
-    <div v-for="(r, i) in rows" :key="r.label" class="bar-row">
+    <component :is="r.to ? 'RouterLink' : 'div'" v-for="(r, i) in rows" :key="r.label" :to="r.to" class="bar-row">
       <div class="bar-label" :title="r.label">{{ r.label }}</div>
       <div class="bar-track">
         <div class="bar-fill" :style="{ width: pct(r.value) + '%', background: colorFor(i) }"></div>
       </div>
       <div class="bar-value num">{{ fmt(r.value) }}</div>
-    </div>
+    </component>
   </div>
 </template>
 
@@ -35,6 +35,7 @@ function fmt(v) {
 </script>
 
 <style scoped>
+a { color: inherit; text-decoration: none; }
 .bar-chart { display: flex; flex-direction: column; gap: 10px; }
 .bar-row { display: grid; grid-template-columns: 140px 1fr 90px; align-items: center; gap: 10px; font-size: 12px; }
 .bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

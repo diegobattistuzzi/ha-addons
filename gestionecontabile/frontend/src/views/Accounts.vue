@@ -32,6 +32,7 @@
           <div class="account-right">
             <div class="account-balance" :class="(a.balance||0) >= 0 ? 'pos' : 'neg'">
               {{ fmt(a.balance || 0) }}
+              <div v-if="a.next_debit_date" class="account-settlement">{{ t('accounts.nextDebit', { date: new Date(a.next_debit_date + 'T00:00:00').toLocaleDateString('it-IT') }) }}</div>
             </div>
             <div class="account-actions">
               <button class="btn-icon" @click="openBalanceModal(a)" :title="t('accounts.openingBalance.buttonTitle')">🏁</button>
@@ -107,6 +108,24 @@
             </select>
             <div class="field-hint">{{ t('accounts.form.settlementHint') }}</div>
           </div>
+          <div v-if="form.type === 'credit_card'" class="form-row">
+            <div class="form-group">
+              <label class="label">{{ t('accounts.form.statementDay') }}</label>
+              <input class="input" type="number" min="1" max="31" v-model="form.statementDay" />
+            </div>
+            <div class="form-group">
+              <label class="label">{{ t('accounts.form.debitDay') }}</label>
+              <input class="input" type="number" min="1" max="31" v-model="form.debitDay" />
+            </div>
+            <div class="form-group">
+              <label class="label">{{ t('accounts.form.debitMonths') }}</label>
+              <select class="input" v-model="form.debitMonths">
+                <option value="">{{ t('accounts.form.debitMonthsAuto') }}</option>
+                <option v-for="n in [0, 1, 2, 3]" :key="n" :value="n">{{ t('accounts.form.debitMonthsOption' + n) }}</option>
+              </select>
+            </div>
+          </div>
+          <div v-if="form.type === 'credit_card'" class="field-hint">{{ t('accounts.form.cycleHint') }}</div>
           <div v-if="form.type === 'credit_card'" class="form-group">
             <label class="label">{{ t('accounts.form.cardNumber') }}</label>
             <input class="input" v-model="form.cardNumber" :placeholder="t('accounts.form.cardNumberPlaceholder')" />
@@ -213,7 +232,7 @@ const personName  = id => persons.value.find(p => p.id === id)?.name || '—'
 const accountName = id => accounts.value.find(a => a.id === id)?.name || '—'
 const fmt = v => new Intl.NumberFormat('it-IT', { style:'currency', currency:'EUR' }).format(v)
 
-const emptyForm = () => ({ name:'', bank:'other', type:'checking', ownership:'shared', ownerId:'', coOwners:[], settlementAccountId:'', iban:'', amountSignMode:'auto' })
+const emptyForm = () => ({ name:'', bank:'other', type:'checking', ownership:'shared', ownerId:'', coOwners:[], settlementAccountId:'', statementDay:'', debitDay:'', debitMonths:'', iban:'', amountSignMode:'auto' })
 const form = ref(emptyForm())
 
 // Chi puo' essere aggiunto come co-titolare di un conto personale: tutti
@@ -259,7 +278,7 @@ function openAdd() {
 function openEdit(a) {
   let coOwners = []
   try { coOwners = a.co_owners ? JSON.parse(a.co_owners) : [] } catch { coOwners = [] }
-  form.value = { name:a.name, bank:a.bank||'other', type:a.type||'checking', ownership:a.ownership||'shared', ownerId:a.owner_id||'', coOwners, settlementAccountId:a.settlement_account_id||'', iban:a.iban||'', cardNumber:a.card_number||'', amountSignMode:a.amount_sign_mode||'auto' }
+  form.value = { name:a.name, bank:a.bank||'other', type:a.type||'checking', ownership:a.ownership||'shared', ownerId:a.owner_id||'', coOwners, settlementAccountId:a.settlement_account_id||'', iban:a.iban||'', cardNumber:a.card_number||'', statementDay:a.statement_day||'', debitDay:a.debit_day||'', debitMonths:a.debit_months ?? '', amountSignMode:a.amount_sign_mode||'auto' }
   editId.value = a.id
   formError.value = ''
   showModal.value = true

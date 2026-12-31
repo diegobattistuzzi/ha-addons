@@ -10,18 +10,6 @@
       "findDuplicates": "🔎 Trova duplicati",
       "export": "↓ Esporta"
     },
-    "duplicates": {
-      "title": "Possibili transazioni duplicate",
-      "empty": "Nessun possibile duplicato trovato.",
-      "similarity": "≈{pct}% simili",
-      "deleteThis": "Elimina questa",
-      "selected": "✓ Selezionata",
-      "notDuplicate": "Non è un duplicato",
-      "loadError": "Errore durante la ricerca dei duplicati",
-      "confirm": "Conferma ({count})",
-      "confirmApply": "Applicare le scelte su {count} coppie di duplicati?",
-      "applyError": "Errore durante l'applicazione delle scelte"
-    },
     "aiQuickAdd": {
       "placeholder": "✨ Es: 23€ pizza ieri sera con amex",
       "analyze": "Analizza"
@@ -44,12 +32,13 @@
       "personalAll": "Personale (tutti)",
       "personalOf": "Personale - {name}",
       "reimbAll": "Rimborso: tutti",
-      "reimbPending": "Da rimborsare",
+      "reimbPending": "Da richiedere",
       "reimbReimbursed": "Già rimborsate",
       "statusAll": "Stato: tutti",
       "statusPending": "Da confermare",
       "statusConfirmed": "Confermate",
-      "filterBtn": "Filtra"
+      "filterBtn": "Filtra",
+      "reimbRequested": "Richiesti"
     },
     "pagination": {
       "perPage": "Righe per pagina:",
@@ -197,6 +186,15 @@
       "httpError": "Errore HTTP {status}",
       "transferCategoryNotFound": "Categoria \"Trasferimenti\" non trovata",
       "transferFailed": "Errore"
+    },
+    "reimb": {
+      "selected": "{count} rimborsabili · {amount}",
+      "request": "Richiesta inviata",
+      "export": "Elenco CSV",
+      "noIncome": "Senza accredito collegato",
+      "done": "Segna rimborsate",
+      "reopen": "Riporta da richiedere",
+      "waiting": "richiesti, in attesa di accredito"
     }
   }
 }

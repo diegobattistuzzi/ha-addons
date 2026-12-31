@@ -31,7 +31,16 @@
       "amountSignModeHint": "Come interpretare il segno degli importi quando importi un file di questa carta. Lascia \"Automatico\" a meno che l'importazione non inverta spese e accrediti.",
       "amountSignModeAuto": "Automatico (rileva dal testo del file)",
       "amountSignModeFlip": "Spese sempre positive nel file (da invertire)",
-      "amountSignModeSigned": "Già col segno giusto (spese negative, come American Express)"
+      "amountSignModeSigned": "Già col segno giusto (spese negative, come American Express)",
+      "statementDay": "Giorno di chiusura estratto",
+      "debitDay": "Giorno di addebito",
+      "cycleHint": "Con entrambi i giorni il saldo mostra solo le spese non ancora addebitate. 31 = fine mese.",
+      "debitMonths": "Addebito",
+      "debitMonthsAuto": "Automatico",
+      "debitMonthsOption0": "Stesso mese della chiusura",
+      "debitMonthsOption1": "Il mese dopo",
+      "debitMonthsOption2": "2 mesi dopo",
+      "debitMonthsOption3": "3 mesi dopo"
     },
     "openingBalance": {
       "buttonTitle": "Imposta saldo iniziale",
@@ -77,6 +86,7 @@
       "nameRequired": "Il nome è obbligatorio",
       "ownerRequired": "Scegli l'intestatario del conto personale",
       "generic": "Errore"
-    }
+    },
+    "nextDebit": "da addebitare · prossimo addebito {date}"
   }
 }

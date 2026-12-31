@@ -4,11 +4,11 @@
     <template v-else>
       <div class="pie" :style="{ background: gradient }"></div>
       <div class="legend">
-        <div v-for="(r, i) in rows" :key="r.label" class="legend-item">
+        <component :is="r.to ? 'RouterLink' : 'div'" v-for="(r, i) in rows" :key="r.label" :to="r.to" class="legend-item">
           <span class="swatch" :style="{ background: colorFor(i) }"></span>
           <span class="legend-label" :title="r.label">{{ r.label }}</span>
           <span class="legend-value num">{{ fmt(r.value) }}</span>
-        </div>
+        </component>
       </div>
     </template>
   </div>
@@ -49,6 +49,7 @@ function fmt(v) {
 </script>
 
 <style scoped>
+a { color: inherit; text-decoration: none; }
 .pie-chart { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
 .pie { width: 140px; height: 140px; border-radius: 50%; flex-shrink: 0; }
 .legend { display: flex; flex-direction: column; gap: 6px; font-size: 12px; min-width: 0; flex: 1; }

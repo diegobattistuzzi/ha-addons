@@ -38,6 +38,10 @@
             <option v-for="v in PERIODS" :key="v" :value="v">{{ t(`pages.periods.${v}`) }}</option>
           </select>
           <input v-if="page.config.period === 'custom'" class="ui-input" type="month" v-model="page.config.month" />
+          <template v-if="page.config.period === 'range'">
+            <label>{{ t('analysis.from') }} <input class="ui-input" type="date" v-model="page.config.from" /></label>
+            <label>{{ t('analysis.to') }} <input class="ui-input" type="date" v-model="page.config.to" /></label>
+          </template>
           <select class="ui-input" v-model="page.config.accountId">
             <option :value="undefined">{{ t('reports.allAccounts') }}</option>
             <option v-for="a in accounts" :key="a.id" :value="a.id">{{ a.name }}</option>
@@ -45,6 +49,10 @@
           <select class="ui-input" v-model="page.config.personId">
             <option :value="undefined">{{ t('analysis.allPersons') }}</option>
             <option v-for="p in persons" :key="p.id" :value="p.id">{{ p.name }}</option>
+          </select>
+          <select class="ui-input" v-model="page.config.destination">
+            <option :value="undefined">{{ t('analysis.allDestinations') }}</option>
+            <option v-for="d in ['family', 'personal', 'split']" :key="d" :value="d">{{ t(`transactions.destination.${d}`) }}</option>
           </select>
         </div>
 
@@ -67,6 +75,10 @@
                   <option v-for="v in PERIODS" :key="v" :value="v">{{ t(`pages.periods.${v}`) }}</option>
                 </select>
                 <input v-if="w.period === 'custom'" class="ui-input" type="month" v-model="w.month" />
+                <template v-if="w.period === 'range'">
+                  <input class="ui-input" type="date" v-model="w.from" :aria-label="t('analysis.from')" />
+                  <input class="ui-input" type="date" v-model="w.to" :aria-label="t('analysis.to')" />
+                </template>
               </template>
               <button type="button" class="btn-icon" :aria-label="t('pages.remove')" @click="page.config.widgets.splice(i, 1)">✕</button>
             </div>

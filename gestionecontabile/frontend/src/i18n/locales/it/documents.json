@@ -42,6 +42,12 @@
     "error": {
       "loadFailed": "Errore caricamento",
       "deleteFailed": "Errore eliminazione"
+    },
+    "summary": {
+      "lastDay": "Caricato fino al",
+      "age": "Aggiornamento",
+      "never": "Nessun estratto",
+      "daysAgo": "{days} giorni fa"
     }
   }
 }

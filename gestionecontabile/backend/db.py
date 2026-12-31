@@ -6,7 +6,9 @@ from .config import DB_PATH
 
 Path(DB_PATH.parent).mkdir(parents=True, exist_ok=True)
 
-conn = sqlite3.connect(str(DB_PATH), check_same_thread=False)
+# Una sola connessione per tutti i thread: senza cached_statements=0 due
+# richieste con la stessa query si contendono lo stesso statement (errore 500).
+conn = sqlite3.connect(str(DB_PATH), check_same_thread=False, cached_statements=0)
 conn.row_factory = sqlite3.Row
 conn.execute('PRAGMA journal_mode=WAL')
 conn.execute('PRAGMA synchronous=NORMAL')

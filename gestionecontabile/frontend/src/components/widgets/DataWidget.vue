@@ -23,7 +23,7 @@
 
   <div v-else-if="widget.type === 'trend'">
     <p class="muted">{{ t('analysis.trendNote') }}</p>
-    <TrendChart :rows="data.trend" />
+    <TrendChart :rows="data.trend" :link-for="trendLink" />
   </div>
 
   <div v-else-if="widget.type === 'people'">
@@ -39,6 +39,9 @@
       </RouterLink>
       <RouterLink class="row" :to="link(p.name + ' · ' + t('balance.stats.familySpent'), { analysis: 'family_person', analysisPerson: p.id }, false)">
         <span>{{ t('balance.stats.familySpent') }}</span><strong class="num">{{ fmt(p.familySpent) }}</strong>
+      </RouterLink>
+      <RouterLink v-if="p.fromShared" class="row" :to="link(p.name + ' · ' + t('balance.stats.fromShared'), { analysis: 'shared_personal', analysisPerson: p.id }, false)">
+        <span>{{ t('balance.stats.fromShared') }}</span><strong class="num neg">−{{ fmt(p.fromShared) }}</strong>
       </RouterLink>
     </template>
     <div class="sub">{{ t('balance.family.title') }}</div>
@@ -58,22 +61,22 @@
   </div>
 
   <div v-else-if="widget.type === 'subscriptions'">
-    <div v-for="s in data.subscriptions" :key="s.merchant_name + s.amount" class="row">
+    <RouterLink v-for="s in data.subscriptions" :key="s.merchant_name + s.amount" class="row" :to="drill(s.merchant_name, { analysis: 'expense', merchant: s.merchant_name })">
       <span>{{ s.merchant_name }}</span><strong class="num">{{ fmt(s.amount) }}</strong>
-    </div>
+    </RouterLink>
     <div class="row total"><span>{{ t('analysis.perMonth') }}</span><strong class="num">{{ fmt(data.totalMonthly) }}</strong></div>
   </div>
 
   <div v-else-if="widget.type === 'pending'">
     <div v-if="!data.length" class="pos">✓ {{ t('pages.nothingPending') }}</div>
-    <RouterLink v-for="tx in data" :key="tx.id" class="row" :to="{ path: '/transactions' }">
+    <RouterLink v-for="tx in data" :key="tx.id" class="row" :to="drill(t('pages.widgets.pending'), { unconfirmed: 'true' })">
       <span>{{ tx.merchant_name || tx.description_raw }} <span class="muted">{{ tx.date }}</span></span>
       <strong class="num">{{ fmt(tx.amount) }}</strong>
     </RouterLink>
   </div>
 
   <div v-else-if="widget.type === 'balances'">
-    <RouterLink v-for="a in data" :key="a.id" class="row" :to="{ path: '/accounts' }">
+    <RouterLink v-for="a in data" :key="a.id" class="row" :to="drill(a.name, { accountId: a.id })">
       <span>{{ a.name }}</span><strong class="num" :class="a.balance >= 0 ? 'pos' : 'neg'">{{ fmt(a.balance) }}</strong>
     </RouterLink>
   </div>
@@ -82,7 +85,7 @@
     <p class="muted">{{ t('pages.reportNote') }}</p>
     <SimpleBarChart v-if="data.chartType === 'bar'" :rows="data.rows" />
     <SimplePieChart v-else-if="data.chartType === 'pie'" :rows="data.rows" />
-    <div v-for="r in data.rows" v-else :key="r.label" class="row"><span>{{ r.label }}</span><strong class="num">{{ r.value }}</strong></div>
+    <RouterLink v-for="r in data.rows" v-else :key="r.label" class="row" :to="r.to"><span>{{ r.label }}</span><strong class="num">{{ r.value }}</strong></RouterLink>
   </div>
 </template>
 
@@ -90,7 +93,7 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../../api.js'
-import { fmt, fetchCached, drill } from '../../utils/widgets.js'
+import { fmt, fetchCached, drill, dateQuery } from '../../utils/widgets.js'
 import TrendChart from '../TrendChart.vue'
 import SimpleBarChart from '../SimpleBarChart.vue'
 import SimplePieChart from '../SimplePieChart.vue'
@@ -111,7 +114,12 @@ async function fetchData() {
     const { dimensions, metric, absolute, filters, chartType } = saved.config
     const clean = Object.fromEntries(Object.entries(filters || {}).filter(([, v]) => v !== '' && v !== false))
     const res = await api.post('api/reports/query', { dimensions, metric, absolute, filters: clean })
-    return { chartType, rows: res.data.map(r => ({ label: r.dim1 != null ? `${r.dim0} · ${r.dim1}` : r.dim0, value: r.value })) }
+    const rows = res.data.map(r => {
+      const label = r.dim1 != null ? `${r.dim0} · ${r.dim1}` : r.dim0
+      const values = Object.fromEntries(dimensions.slice(0, 2).map((d, i) => [d, r[`dim${i}`]]))
+      return { label, value: r.value, to: drill(`${saved.name} · ${label}`, { reportRow: JSON.stringify({ filters: clean, values }) }) }
+    })
+    return { chartType, rows }
   }
   return (await fetchCached('api/reports/analysis', { period: props.filters.period, ...props.filters.query })).data
 }
@@ -131,9 +139,16 @@ async function load() {
 watch(() => JSON.stringify([props.widget.type, props.widget.reportId, props.filters]), load, { immediate: true })
 
 const link = (label, query, useFilters = true) => drill(label, {
-  ...(props.filters.period !== 'all' && { month: props.filters.period }),
+  ...dateQuery(props.filters.period),
   ...(useFilters && props.filters.query),
   ...query,
+})
+// Importo di un mese nell'andamento: colonna = entrate, famiglia o personali.
+const TREND_KINDS = { income: 'income', family: 'family_out', personal: 'other_out' }
+const trendLink = (month, column) => drill(`${t(`charts.trend.${column === 'income' ? 'income' : `${column}Expenses`}`)} · ${month}`, {
+  ...props.filters.query,
+  ...(props.filters.period.includes('..') && dateQuery(props.filters.period)),
+  month, analysis: TREND_KINDS[column],
 })
 const categoryLink = c => link(c.name || t('analysis.uncategorized'), {
   analysis: 'expense',
