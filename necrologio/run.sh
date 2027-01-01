@@ -2,4 +2,4 @@
 set -euo pipefail
 
 echo "[necrologi-addon] Avvio servizio..."
-node /app/src/index.js
+exec python3 -B -u /app/src/main.py

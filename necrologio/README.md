@@ -39,7 +39,7 @@ Filtra i risultati in base ai paesi configurati (default: Orsago, Cordignano, Go
 
 Inoltre, quando `save_images: true`, scarica le immagini in locale.
 
-Quando `enable_ocr: true`, applica OCR locale come fallback sulle sorgenti con immagini di epigrafi (flag `ocrEligible` in `sources.js`): Servizi Salvador, Ultimo Viaggio, San Pietro Faldon, Zanette, Salamon, La Pace Conegliano, Zanardo, Roman, Sandrin, Boscaia, Pederiva, De Nadai, COF Treviso, SAT Sacile, San Marco VV, OF D'Assie. Serve a recuperare `paese` e `data_funerale` dai contenuti grafici.
+Quando `enable_ocr: true`, applica OCR locale come fallback sulle sorgenti con immagini di epigrafi (flag `ocrEligible` in `sources.py`): Servizi Salvador, Ultimo Viaggio, San Pietro Faldon, Zanette, Salamon, La Pace Conegliano, Zanardo, Roman, Sandrin, Boscaia, Pederiva, De Nadai, COF Treviso, SAT Sacile, San Marco VV, OF D'Assie. Serve a recuperare `paese` e `data_funerale` dai contenuti grafici.
 
 Quando `enable_ai_extraction: true`, usa anche l'agente AI configurato in Home Assistant (API `conversation.process`) per migliorare l'estrazione di:
 
@@ -63,7 +63,7 @@ Porta: `8099`
 - `GET /web?town=Orsago` - Vista web filtrata per paese
 - `GET /web?town=Orsago&summary=false` - Vista web compatta (stile card, senza riepilogo sorgenti)
 - `GET /web?town=Orsago&summary=false&include_hidden=true` - Vista compatta includendo necrologi vecchi
-- `POST /refresh` - Rescan di tutte le sorgenti
+- `POST /refresh` - Rescan di tutte le sorgenti attive
 - `POST /refresh-source/:sourceId` - Rescan di una singola sorgente
 - `POST /mqtt-republish` - Ripubblica stato MQTT (summary + topic per paese)
 - `POST /mqtt-republish?simulate_new=true` - Ripubblica tutto + invia topic `/new` con tutti i necrologi visibili (utile per testare automazioni)
@@ -197,6 +197,36 @@ Oltre al file interno `/data/obituaries.json`, l'add-on prova anche a scrivere:
 - `/share/necrologi_images/*`
 
 Così Home Assistant può leggere i dati anche dal filesystem condiviso.
+
+## Scansioni per agenzia
+
+Ogni agenzia ha la propria scadenza. `scan_interval_minutes` è l'intervallo predefinito; `sources` definisce le eccezioni:
+
+```yaml
+scan_interval_minutes: 240
+sources:
+  - id: san_pietro_faldon
+    interval_minutes: 720
+  - id: roman
+    interval_minutes: 60
+  - id: salamon
+    enabled: false
+```
+
+Gli `id` disponibili sono: `servizi_salvador`, `ultimoviaggio`, `memorial`, `san_osvaldo`, `san_pietro_faldon`, `pfa_san_marco`, `zanette`, `salamon`, `lapace_conegliano`, `zanardo`, `roman`, `sandrin`, `boscaia`, `pederiva`, `denadai`, `cof_treviso`, `sat_sacile`, `lamemoria_conegliano`, `sanmarco_vv`, `necrologieonline_tarzo`, `ofdassie`.
+
+Gira una sola scansione alla volta. Dopo un errore l'agenzia viene ritentata entro 30 minuti. Disattivare un'agenzia ferma le sue scansioni automatiche, senza cancellare gli annunci già scaricati.
+
+### Pianificazione adattiva
+
+L'add-on registra sempre in quali ore le agenzie pubblicano annunci nuovi. Con `adaptive_schedule: true` usa questi dati:
+
+- il numero medio di scansioni resta quello di `scan_interval_minutes`, ma concentrato nelle ore attive;
+- ogni agenzia viene comunque controllata almeno ogni 12 ore;
+- le agenzie con un `interval_minutes` proprio non vengono adattate;
+- servono almeno 30 annunci nuovi osservati in totale, prima di allora vale l'intervallo normale.
+
+La pagina web mostra le fasce imparate: conviene attivare l'opzione quando sono plausibili.
 
 ## Installazione (add-on locale)
 
@@ -445,7 +475,8 @@ Note OCR:
 
 - L'OCR e pensato come fallback e puo aumentare tempi/cpu.
 - Per limitare carico, usa `ocr_only_when_missing: true`.
-- `ocr_max_items_per_run` limita quante epigrafi vengono processate a ogni refresh.
+- `ocr_max_items_per_run` è il limite totale di epigrafi processate con OCR a ogni scansione (comprese quelle di San Pietro Faldon, che usa sempre l'OCR).
+- Gli annunci scartati vengono ricordati in `/data/seen.json` per 7 giorni, così non vengono riscaricati a ogni scansione.
 - I record includono `ocr_used` e `ocr_confidence` per debugging.
 
 ## Esempio integrazione Home Assistant (REST sensor)

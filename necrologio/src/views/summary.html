@@ -391,99 +391,100 @@
     <div class="header-row">
       <h1>
         Necrologi Zona TV
-        <% if (selectedTown) { %>
-          - <%= selectedTown %>
-        <% } %>
+        {% if selectedTown %}
+          - {{ selectedTown }}
+        {% endif %}
       </h1>
-      <button id="toggleOldBtn" class="btn-toggle-old" data-include-hidden="<%= includeHidden ? 'true' : 'false' %>">
-        <%= includeHidden ? "Nascondi i vecchi" : "Mostra i vecchi" %>
+      <button id="toggleOldBtn" class="btn-toggle-old" data-include-hidden="{{ 'true' if includeHidden else 'false' }}">
+        {{ "Nascondi i vecchi" if includeHidden else "Mostra i vecchi" }}
       </button>
     </div>
-    <p>Aggiornato: <%= updatedAt %></p>
-    <p>Necrologi vecchi nascosti: <%= hiddenCount %></p>
+    <p>Aggiornato: {{ updatedAt }}</p>
+    <p>Necrologi vecchi nascosti: {{ hiddenCount }}</p>
   </header>
   <main>
-    <% if (!items.length) { %>
+    {% if not items %}
       <div class="empty">Nessun necrologio disponibile al momento.</div>
-    <% } else { %>
+    {% else %}
       <section>
-        <h2>Epigrafi per data <span><%= items.length %></span></h2>
+        <h2>Epigrafi per data <span>{{ items|length }}</span></h2>
         <div class="grid">
-          <% items.forEach((item) => { %>
+          {% for item in items %}
             <article class="card">
               <div class="media">
-                <% if (item.foto_api_url) { %>
-                  <img src="<%= String(item.foto_api_url).replace(/^\/+/, '') %>" alt="<%= item.full_name %>" loading="lazy" />
-                <% } else { %>
+                {% if item.foto_api_url %}
+                  <img src="{{ item.foto_api_url.lstrip('/') }}" alt="{{ item.full_name }}" loading="lazy" />
+                {% else %}
                   <div class="no-photo">Foto non disponibile</div>
-                <% } %>
+                {% endif %}
               </div>
               <div class="content">
-                <div class="town-pill"><%= item.paese || "n.d." %></div>
-                <h3><%= item.full_name %></h3>
-                <p><strong>Data funerale:</strong> <%= item.data_funerale || "n.d." %></p>
-                <% if (item.ora_funerale) { %>
-                  <p><strong>Ora funerale:</strong> <%= item.ora_funerale %></p>
-                <% } %>
-                <p><strong>Età:</strong> <%= Number.isFinite(Number(item.anni)) ? String(Number(item.anni)) : "n.d." %></p>
-                <p><strong>Nome:</strong> <%= item.nome || "" %></p>
-                <p><strong>Cognome:</strong> <%= item.cognome || "" %></p>
-                <% if (item.parenti) { %><p><strong>Parenti:</strong> <%= item.parenti %></p><% } %>
-                <% if (item.luogo_funerale) { %><p><strong>Luogo funerale:</strong> <%= item.luogo_funerale %></p><% } %>
-                <% if (item.rosario) { %><p><strong>Rosario:</strong> <%= item.rosario %></p><% } %>
-                <p><strong>Scaricato:</strong> <%= item.displayDownloadedAt %></p>
-                <% if (item.obituary_url) { %>
-                  <a href="<%= item.obituary_url %>" target="_blank" rel="noreferrer">Apri annuncio</a>
-                <% } %>
+                <div class="town-pill">{{ item.paese or "n.d." }}</div>
+                <h3>{{ item.full_name }}</h3>
+                <p><strong>Data funerale:</strong> {{ item.data_funerale or "n.d." }}</p>
+                {% if item.ora_funerale %}
+                  <p><strong>Ora funerale:</strong> {{ item.ora_funerale }}</p>
+                {% endif %}
+                <p><strong>Età:</strong> {{ item.anni or "n.d." }}</p>
+                <p><strong>Nome:</strong> {{ item.nome or "" }}</p>
+                <p><strong>Cognome:</strong> {{ item.cognome or "" }}</p>
+                {% if item.parenti %}<p><strong>Parenti:</strong> {{ item.parenti }}</p>{% endif %}
+                {% if item.luogo_funerale %}<p><strong>Luogo funerale:</strong> {{ item.luogo_funerale }}</p>{% endif %}
+                {% if item.rosario %}<p><strong>Rosario:</strong> {{ item.rosario }}</p>{% endif %}
+                <p><strong>Scaricato:</strong> {{ item.displayDownloadedAt }}</p>
+                {% if item.obituary_url %}
+                  <a href="{{ item.obituary_url }}" target="_blank" rel="noreferrer">Apri annuncio</a>
+                {% endif %}
                 <div class="meta-minor">
                   Agenzia funebre:
-                  <% if (item.source_url) { %>
-                    <a href="<%= item.source_url %>" target="_blank" rel="noreferrer"><%= item.displaySourceLabel %></a>
-                  <% } else { %>
-                    <span><%= item.displaySourceLabel %></span>
-                  <% } %>
+                  {% if item.source_url %}
+                    <a href="{{ item.source_url }}" target="_blank" rel="noreferrer">{{ item.displaySourceLabel }}</a>
+                  {% else %}
+                    <span>{{ item.displaySourceLabel }}</span>
+                  {% endif %}
                 </div>
               </div>
             </article>
-          <% }); %>
+          {% endfor %}
         </div>
       </section>
-    <% } %>
+    {% endif %}
 
-    <% if (showSummary) { %>
+    {% if showSummary %}
       <details class="summary-box">
         <summary>
           <span>📊 Riepilogo sorgenti</span>
-          <span><%= sourceCount %> sorgenti</span>
+          <span>{{ sourceCount }} sorgenti</span>
         </summary>
         <div class="summary-content">
           <ul>
-            <% if (!sourceGroups.length) { %>
+            {% if not sourceGroups %}
               <li>Nessun dato disponibile</li>
-            <% } %>
-            <% sourceGroups.forEach((group) => { %>
+            {% endif %}
+            {% for group in sourceGroups %}
               <li>
                 <div class="summary-line">
                   <div class="summary-main">
                     <strong>
-                      <% if (group.sourceUrl) { %>
-                        <a href="<%= group.sourceUrl %>" target="_blank" rel="noreferrer"><%= group.label %></a>
-                      <% } else { %>
-                        <%= group.label %>
-                      <% } %>
+                      {% if group.sourceUrl %}
+                        <a href="{{ group.sourceUrl }}" target="_blank" rel="noreferrer">{{ group.label }}</a>
+                      {% else %}
+                        {{ group.label }}
+                      {% endif %}
                     </strong>
-                    <div class="summary-meta"><%= group.count %> necrologi · ultimo scaricamento <%= group.latestDownloadedAt %></div>
+                    <div class="summary-meta">{{ group.count }} necrologi · ultimo scaricamento {{ group.latestDownloadedAt }}</div>
+                    <div class="summary-meta">Scansione: {{ group.schedule }}</div>
                   </div>
                   <div class="summary-actions">
-                    <button class="btn-rescan" data-source-id="<%= group.sourceId %>" title="Riscarica <%= group.label %>">🔄</button>
-                    <button class="btn-reset" data-source-id="<%= group.sourceId %>" title="Cancella dati <%= group.label %>">🗑️</button>
+                    <button class="btn-rescan" data-source-id="{{ group.sourceId }}" title="Riscarica {{ group.label }}">🔄</button>
+                    <button class="btn-reset" data-source-id="{{ group.sourceId }}" title="Cancella dati {{ group.label }}">🗑️</button>
                   </div>
                 </div>
               </li>
-            <% }); %>
+            {% endfor %}
           </ul>
           <div class="summary-toolbar">
-            <div class="summary-meta">Riepilogo aggiornato: <%= sourceSummaryUpdatedAt %></div>
+            <div class="summary-meta">Riepilogo aggiornato: {{ sourceSummaryUpdatedAt }}</div>
             <button id="refreshAllBtn" class="btn-refresh-all" type="button">Riscarica da tutte</button>
           </div>
           <div class="summary-toolbar" style="margin-top:8px;">
@@ -495,7 +496,7 @@
           </div>
         </div>
       </details>
-    <% } %>
+    {% endif %}
   </main>
 
   <div id="progressContainer" class="progress-container">

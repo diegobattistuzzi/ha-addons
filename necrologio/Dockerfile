@@ -1,12 +1,11 @@
 ARG BUILD_FROM
 FROM $BUILD_FROM
 
-RUN apk add --no-cache nodejs npm
+RUN apk add --no-cache \
+    python3 py3-requests py3-beautifulsoup4 py3-jinja2 py3-paho-mqtt \
+    tesseract-ocr tesseract-ocr-data-ita tzdata
 
 WORKDIR /app
-
-COPY package.json ./
-RUN npm install --omit=dev
 
 COPY src ./src
 COPY run.sh ./

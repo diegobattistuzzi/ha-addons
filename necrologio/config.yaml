@@ -1,6 +1,6 @@
 name: Necrologi Zona TV
 slug: necrologi_zona_tv
-version: "0.1.14"
+version: "0.2.0"
 description: Raccoglie necrologi per Orsago, Cordignano, Godega, San Fior e li espone via API.
 url: https://github.com/diegobattistuzzi/necrologio
 startup: services
@@ -25,6 +25,8 @@ ports_description:
   8099/tcp: API HTTP necrologi
 options:
   scan_interval_minutes: 60
+  sources: []
+  adaptive_schedule: false
   max_items_per_source: 80
   save_images: true
   enable_ocr: false
@@ -58,6 +60,11 @@ options:
   log_level: info
 schema:
   scan_interval_minutes: int(10,1440)
+  adaptive_schedule: bool
+  sources:
+    - id: str
+      interval_minutes: int(10,10080)?
+      enabled: bool?
   max_items_per_source: int(10,300)
   save_images: bool
   enable_ocr: bool
